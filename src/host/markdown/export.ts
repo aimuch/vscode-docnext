@@ -83,7 +83,7 @@ export async function exportMarkdown(extensionUri: vscode.Uri, docUri: vscode.Ur
   }
 
   // PDF: print from the system browser, which renders it exactly like the preview.
-  const file = vscode.Uri.file(join(tmpdir(), `docsview-${Date.now()}-${name.replace(/[^\w.-]+/g, '_')}.html`));
+  const file = vscode.Uri.file(join(tmpdir(), `docnext-${Date.now()}-${name.replace(/[^\w.-]+/g, '_')}.html`));
   await vscode.workspace.fs.writeFile(file, Buffer.from(page, 'utf8'));
   await vscode.env.openExternal(file);
   void vscode.window.showInformationMessage(t('pdfHint'));

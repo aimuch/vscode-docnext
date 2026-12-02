@@ -36,7 +36,7 @@ beforeAll(async () => {
   // What the HTML shell and VS Code provide before any webview module runs.
   const config: WebviewConfig = { kind: 'markdown', assets: '/dist/webview', lang: 'zh', appearance: initial };
   const meta = document.createElement('meta');
-  meta.name = 'docsview-config';
+  meta.name = 'docnext-config';
   meta.content = JSON.stringify(config);
   document.head.append(meta);
   document.body.innerHTML = '<div id="app"></div>';
@@ -625,11 +625,11 @@ describe("preview find", () => {
     const scroller = document.createElement("div");
     const root = document.createElement("article");
     root.innerHTML =
-      "<p>DocsView shows <b>docsview</b> files.</p><pre><code>docsView()</code><button class=\"md-copy\">DocsView</button></pre><p hidden>DocsView</p>";
+      "<p>DocNext shows <b>docnext</b> files.</p><pre><code>docnext()</code><button class=\"md-copy\">DocNext</button></pre><p hidden>DocNext</p>";
     scroller.append(root);
     document.body.append(scroller);
     const find = new PreviewFind(root, scroller);
-    find.search("docsview");
+    find.search("docnext");
     expect(find.total).toBe(3);
     expect(find.current).toBe(1);
     find.next();
@@ -640,7 +640,7 @@ describe("preview find", () => {
     find.next(true);
     expect(find.current).toBe(3);
     // After a re-render the search runs again and keeps its place when it can.
-    root.innerHTML = "<p>docsview docsview</p>";
+    root.innerHTML = "<p>docnext docnext</p>";
     find.refresh();
     expect([find.current, find.total]).toEqual([2, 2]);
     find.clear();
@@ -870,5 +870,38 @@ describe("grid lock and column menu", () => {
     floatingWrap!.querySelector<HTMLButtonElement>(".grid-img-zoom-btn")!.click();
     expect(previews).toHaveLength(2);
     parent.remove();
+  });
+
+  it("opens floating selection render popover for escaped strings and copies rendered text", async () => {
+    const { attachSelectionRenderPopover } = await import("../../src/webview/shared/selectionRenderPopover");
+    const copied: string[] = [];
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        writeText: async (text: string) => {
+          copied.push(text);
+        },
+      },
+    });
+    const host = document.createElement("div");
+    document.body.append(host);
+    const handle = attachSelectionRenderPopover(host);
+    const raw =
+      '"\\n### 0. 标题\\n- 条目一\\n  - 子条目\\n只输出JSON：{\\"task\\": [1]}\\n"';
+    handle.showForText(raw, { left: 20, top: 20, right: 200, bottom: 44 });
+
+    const pop = document.querySelector<HTMLElement>(".dv-sel-render-pop")!;
+    expect(pop.hidden).toBe(false);
+    expect(pop.querySelector("h3")?.textContent).toBe("0. 标题");
+    expect(pop.querySelector(".dv-sel-render-body")?.textContent).toContain('只输出JSON：{"task": [1]}');
+
+    // Click primary "Copy rendered" button
+    pop.querySelector<HTMLButtonElement>(".dv-btn-primary")!.click();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(copied[0]).toContain("### 0. 标题");
+    expect(copied[0]).toContain('{"task": [1]}');
+
+    handle.destroy();
+    host.remove();
   });
 });

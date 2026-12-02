@@ -31,7 +31,7 @@ const SPLIT_POSITIONS: readonly SplitPosition[] = ['sourceLeft', 'previewLeft'];
 const LOUPE_POSITIONS: readonly LoupePosition[] = ['follow', 'fixed'];
 const SIDEBAR_POSITIONS: readonly SidebarPosition[] = ['left', 'right'];
 
-/** Setting key for each Appearance field, relative to the "docsview" section. */
+/** Setting key for each Appearance field, relative to the "docnext" section. */
 const SETTING_KEYS: Record<keyof Appearance, string> = {
   theme: 'appearance.theme',
   scheme: 'appearance.colorScheme',
@@ -49,7 +49,7 @@ const SETTING_KEYS: Record<keyof Appearance, string> = {
 };
 
 export function readAppearance(): Appearance {
-  const config = vscode.workspace.getConfiguration('docsview');
+  const config = vscode.workspace.getConfiguration('docnext');
   const pick = <T extends string>(key: string, allowed: readonly T[]): T => {
     const value = config.get<string>(key);
     return (allowed as readonly string[]).includes(value ?? '') ? (value as T) : allowed[0];
@@ -76,7 +76,7 @@ export function readAppearance(): Appearance {
 }
 
 export function readToolbar(): ToolbarConfig {
-  return normalizeToolbarConfig(vscode.workspace.getConfiguration('docsview').get('toolbar'));
+  return normalizeToolbarConfig(vscode.workspace.getConfiguration('docnext').get('toolbar'));
 }
 
 /** UI language: the user's explicit choice, else VS Code's display language. */
@@ -110,20 +110,28 @@ export function parentUri(uri: vscode.Uri): vscode.Uri {
   return vscode.Uri.joinPath(uri, '..');
 }
 
-/** Custom editor viewType for text-backed formats (Markdown, CSV/TSV, JSONL/NDJSON, SVG). */
+/** Custom editor viewType for text-backed formats (Markdown, Text/Prompt/JSON, CSV/TSV, JSONL/NDJSON, SVG). */
 export function previewViewTypeFor(uri: vscode.Uri): string | undefined {
   const path = uri.path.toLowerCase();
-  if (path.endsWith('.md') || path.endsWith('.markdown')) {
-    return 'docsview.markdown';
+  if (
+    path.endsWith('.md') ||
+    path.endsWith('.markdown') ||
+    path.endsWith('.txt') ||
+    path.endsWith('.text') ||
+    path.endsWith('.log') ||
+    path.endsWith('.prompt') ||
+    path.endsWith('.json')
+  ) {
+    return 'docnext.markdown';
   }
   if (path.endsWith('.csv') || path.endsWith('.tsv')) {
-    return 'docsview.csv';
+    return 'docnext.csv';
   }
   if (path.endsWith('.jsonl') || path.endsWith('.ndjson')) {
-    return 'docsview.jsonl';
+    return 'docnext.jsonl';
   }
   if (path.endsWith('.svg')) {
-    return 'docsview.image';
+    return 'docnext.image';
   }
   return undefined;
 }
@@ -186,7 +194,7 @@ export async function openSinglePreview(uri: vscode.Uri): Promise<void> {
 
 /**
  * Opens or rearranges side-by-side split view so Source and Preview always occupy the
- * configured left/right sides (`docsview.markdown.splitPosition`), regardless of whether
+ * configured left/right sides (`docnext.markdown.splitPosition`), regardless of whether
  * split was triggered from the editor title bar or from inside the preview toolbar.
  */
 export async function openSplitPreview(uri: vscode.Uri, focus: 'preview' | 'source' = 'preview'): Promise<void> {
@@ -384,11 +392,11 @@ export function openAiInActiveView(): boolean {
 export function watchViews(): vscode.Disposable[] {
   return [
     vscode.workspace.onDidChangeConfiguration((e) => {
-      if (e.affectsConfiguration('docsview.toolbar')) {
+      if (e.affectsConfiguration('docnext.toolbar')) {
         const message: HostMessage = { type: 'toolbar', toolbar: readToolbar() };
         views.forEach((view) => void view.webview.postMessage(message));
       }
-      if (e.affectsConfiguration('docsview.markdown.splitPosition')) {
+      if (e.affectsConfiguration('docnext.markdown.splitPosition')) {
         for (const view of views) {
           if (view.tracksSource && view.uri && hasSplitSourceTab(view)) {
             void openSplitPreview(view.uri, 'preview');
@@ -396,17 +404,17 @@ export function watchViews(): vscode.Disposable[] {
         }
       }
       if (
-        !e.affectsConfiguration('docsview.appearance') &&
-        !e.affectsConfiguration('docsview.language') &&
-        !e.affectsConfiguration('docsview.highlightRowColumn') &&
-        !e.affectsConfiguration('docsview.table.lockEditing') &&
-        !e.affectsConfiguration('docsview.markdown.contentWidth') &&
-        !e.affectsConfiguration('docsview.markdown.splitPosition') &&
-        !e.affectsConfiguration('docsview.markdown.fontSize') &&
-        !e.affectsConfiguration('docsview.markdown.lineHeight') &&
-        !e.affectsConfiguration('docsview.showNotices') &&
-        !e.affectsConfiguration('docsview.image.loupePosition') &&
-        !e.affectsConfiguration('docsview.sidebarPosition')
+        !e.affectsConfiguration('docnext.appearance') &&
+        !e.affectsConfiguration('docnext.language') &&
+        !e.affectsConfiguration('docnext.highlightRowColumn') &&
+        !e.affectsConfiguration('docnext.table.lockEditing') &&
+        !e.affectsConfiguration('docnext.markdown.contentWidth') &&
+        !e.affectsConfiguration('docnext.markdown.splitPosition') &&
+        !e.affectsConfiguration('docnext.markdown.fontSize') &&
+        !e.affectsConfiguration('docnext.markdown.lineHeight') &&
+        !e.affectsConfiguration('docnext.showNotices') &&
+        !e.affectsConfiguration('docnext.image.loupePosition') &&
+        !e.affectsConfiguration('docnext.sidebarPosition')
       ) {
         return;
       }
@@ -502,7 +510,7 @@ export function handleCommonMessage(
       break;
     }
     case 'setAppearance': {
-      const config = vscode.workspace.getConfiguration('docsview');
+      const config = vscode.workspace.getConfiguration('docnext');
       for (const key of Object.keys(message.patch) as (keyof Appearance)[]) {
         if (key in SETTING_KEYS) {
           void config.update(SETTING_KEYS[key], message.patch[key], vscode.ConfigurationTarget.Global);
@@ -512,12 +520,12 @@ export function handleCommonMessage(
     }
     case 'setToolbar': {
       void vscode.workspace
-        .getConfiguration('docsview')
+        .getConfiguration('docnext')
         .update('toolbar', normalizeToolbarConfig(message.toolbar), vscode.ConfigurationTarget.Global);
       break;
     }
     case 'openSettings': {
-      void vscode.commands.executeCommand('workbench.action.openSettings', 'docsview');
+      void vscode.commands.executeCommand('workbench.action.openSettings', 'docnext');
       break;
     }
     case 'openExternalApp': {

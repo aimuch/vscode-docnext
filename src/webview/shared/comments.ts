@@ -138,7 +138,7 @@ export class CommentsPanel {
       }
 
       const badge = el('span', { class: 'dv-cm-badge', text: String(idx + 1) });
-      const author = el('span', { class: 'dv-cm-author', text: comment.author || 'DocsView' });
+      const author = el('span', { class: 'dv-cm-author', text: comment.author || 'DocNext' });
       const dateStr = formatShortDate(comment.date);
       const dateEl = el('span', { class: 'dv-cm-date', text: dateStr });
 

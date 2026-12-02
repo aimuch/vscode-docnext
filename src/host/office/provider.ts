@@ -17,7 +17,7 @@ export function setPendingOfficePage(uri: vscode.Uri, page: number): void {
 }
 
 function defaultCommentAuthor(uri: vscode.Uri): string {
-  const configured = vscode.workspace.getConfiguration('docsview', uri).get<string>('comments.author')?.trim();
+  const configured = vscode.workspace.getConfiguration('docnext', uri).get<string>('comments.author')?.trim();
   if (configured) {
     return configured;
   }
@@ -29,7 +29,7 @@ function defaultCommentAuthor(uri: vscode.Uri): string {
   } catch {
     // Restricted OS environment.
   }
-  return 'DocsView';
+  return 'DocNext';
 }
 
 function baseName(uri: vscode.Uri): string {
@@ -82,7 +82,7 @@ class OfficeDocument implements vscode.CustomDocument {
  * legacy .doc opens read-only via extracted text.
  */
 export class OfficeEditorProvider implements vscode.CustomEditorProvider<OfficeDocument> {
-  static readonly viewTypes = ['docsview.word', 'docsview.pdf', 'docsview.pptx'] as const;
+  static readonly viewTypes = ['docnext.word', 'docnext.pdf', 'docnext.pptx'] as const;
 
   private readonly changeEmitter = new vscode.EventEmitter<vscode.CustomDocumentEditEvent<OfficeDocument>>();
   readonly onDidChangeCustomDocument = this.changeEmitter.event;
@@ -237,7 +237,7 @@ export class OfficeEditorProvider implements vscode.CustomEditorProvider<OfficeD
             }
             const outBytes = await extractPdfPagesToBytes(session.export(), pages);
             await vscode.workspace.fs.writeFile(target, outBytes);
-            await vscode.commands.executeCommand('vscode.openWith', target, 'docsview.pdf');
+            await vscode.commands.executeCommand('vscode.openWith', target, 'docnext.pdf');
           })().catch((err: unknown) =>
             vscode.window.showErrorMessage(String(err instanceof Error ? err.message : err)),
           );

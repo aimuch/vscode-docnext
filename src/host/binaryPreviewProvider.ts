@@ -58,12 +58,12 @@ class ImageDocument implements vscode.CustomDocument {
 }
 
 /**
- * Image custom editor (`docsview.image`): supports pixel coordinate & RGB/HEX loupe inspection,
+ * Image custom editor (`docnext.image`): supports pixel coordinate & RGB/HEX loupe inspection,
  * BBox measurement, in-place cropping/rotation/flip/resize (with memory-bounded Undo/Redo, Save &
  * Version History), real-time `.svg` XML split-editor sync, and PNG/JPG/WebP/BMP/ICO conversion.
  */
 export class BinaryPreviewProvider implements vscode.CustomEditorProvider<ImageDocument> {
-  static readonly viewTypes = ['docsview.image'];
+  static readonly viewTypes = ['docnext.image'];
 
   private readonly changeEmitter = new vscode.EventEmitter<vscode.CustomDocumentEditEvent<ImageDocument>>();
   readonly onDidChangeCustomDocument = this.changeEmitter.event;
@@ -192,7 +192,7 @@ export class BinaryPreviewProvider implements vscode.CustomEditorProvider<ImageD
               }
               const nextIdx = (idx + message.delta + siblings.length) % siblings.length;
               const target = siblings[nextIdx];
-              await vscode.commands.executeCommand('vscode.openWith', target, 'docsview.image', panel.viewColumn);
+              await vscode.commands.executeCommand('vscode.openWith', target, 'docnext.image', panel.viewColumn);
             })();
             break;
           }

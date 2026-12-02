@@ -35,7 +35,7 @@ write(
   'assets/logo.svg',
   `<svg xmlns="http://www.w3.org/2000/svg" width="220" height="64" viewBox="0 0 220 64">
   <rect width="220" height="64" rx="10" fill="#2f6feb"/>
-  <text x="110" y="41" font-family="Helvetica, Arial, sans-serif" font-size="26" font-weight="700" fill="#fff" text-anchor="middle">DocsView</text>
+  <text x="110" y="41" font-family="Helvetica, Arial, sans-serif" font-size="26" font-weight="700" fill="#fff" text-anchor="middle">DocNext</text>
 </svg>
 `,
 );
@@ -48,11 +48,11 @@ const filler = Array.from(
 write(
   'demo.md',
   `---
-title: DocsView 示例
+title: DocNext 示例
 author: demo
 ---
 
-# DocsView Markdown 示例
+# DocNext Markdown 示例
 
 ![logo](assets/logo.svg)
 
@@ -341,7 +341,7 @@ try {
   for (let p = 1; p <= 5; p++) {
     const page = pdf.addPage([595, 842]);
     page.drawRectangle({ x: 0, y: 782, width: 595, height: 60, color: rgb(0.18, 0.44, 0.92) });
-    page.drawText(`DocsView PDF sample - page ${p}`, { x: 40, y: 804, size: 20, font: bold, color: rgb(1, 1, 1) });
+    page.drawText(`DocNext PDF sample - page ${p}`, { x: 40, y: 804, size: 20, font: bold, color: rgb(1, 1, 1) });
     for (let i = 0; i < 28; i++) {
       page.drawText(
         `Line ${i + 1} of page ${p}: the quick brown fox jumps over the lazy dog. Searchable keyword: needle${p}`,
@@ -398,7 +398,7 @@ try {
   pptx.layout = 'LAYOUT_16x9';
   let slide = pptx.addSlide();
   slide.background = { color: '1F3B73' };
-  slide.addText('DocsView 幻灯片示例', { x: 0.6, y: 1.8, w: 8.8, h: 1, fontSize: 36, bold: true, color: 'FFFFFF' });
+  slide.addText('DocNext 幻灯片示例', { x: 0.6, y: 1.8, w: 8.8, h: 1, fontSize: 36, bold: true, color: 'FFFFFF' });
   slide.addText('PPTX preview sample', { x: 0.6, y: 2.9, w: 8.8, h: 0.6, fontSize: 18, color: 'C9D7F2' });
 
   slide = pptx.addSlide();

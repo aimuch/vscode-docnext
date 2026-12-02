@@ -193,7 +193,7 @@ export function exportPage(o: ExportPageOptions): string {
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="${escapeHtml(csp)}">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="generator" content="DocsView">
+<meta name="generator" content="DocNext">
 <title>${escapeHtml(o.title)}</title>
 <style>
 ${safeCss}

@@ -7,6 +7,7 @@ import { app, el, onMessage, post, showStatus, t, toArrayBuffer } from '../share
 import { createFindBar } from '../shared/find';
 import { icons } from '../shared/icons';
 import { overlayStack } from '../shared/overlayStack';
+import { attachSelectionRenderPopover } from '../shared/selectionRenderPopover';
 import { Outline, Sidebar, type OutlineItem } from '../shared/sidebar';
 import { customToolbar, iconButton, openExternalButton, openExternalMenuItem } from '../shared/ui';
 
@@ -148,6 +149,7 @@ app.append(
   el('div', { class: 'dv-body' }, [sidebar.node, el('div', { class: 'dv-main' }, [splitMain])]),
   statusBar,
 );
+attachSelectionRenderPopover(previewBody);
 showStatus(tableWrap, t('loading'));
 
 function fmtBytes(n: number): string {

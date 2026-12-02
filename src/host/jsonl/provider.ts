@@ -9,7 +9,7 @@ import { JsonlSession } from './jsonlSession';
 const MAX_CHARS = 40 * 1024 * 1024;
 
 export class JsonlEditorProvider implements vscode.CustomTextEditorProvider {
-  static readonly viewType = 'docsview.jsonl';
+  static readonly viewType = 'docnext.jsonl';
 
   constructor(private readonly context: vscode.ExtensionContext) {}
 

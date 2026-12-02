@@ -10,6 +10,7 @@ import { getAppearance, highlightToggle, onAppearanceChange, updateAppearance } 
 import { getFileState } from '../shared/fileState';
 import { icons } from '../shared/icons';
 import { bindLiveViewerStatus, overlayStack } from '../shared/overlayStack';
+import { attachSelectionRenderPopover, copyRenderedContent } from '../shared/selectionRenderPopover';
 import { Outline, readState, Sidebar, writeState } from '../shared/sidebar';
 import { createFindWidget } from '../shared/find';
 import { customToolbar, iconButton, moreMenu, segmented, toggleButton } from '../shared/ui';
@@ -137,7 +138,12 @@ function closeEditor() {
   }
 }
 
+let escapedDecoded = false;
+
 function openEditor(block: HTMLElement) {
+  if (escapedDecoded) {
+    return;
+  }
   closeEditor();
   const lines = getSourceLines();
   const start = Number(block.dataset.line);
@@ -411,6 +417,34 @@ const progressBar = el('div', { class: 'md-reading-progress' });
 const progressFill = el('div', { class: 'md-reading-progress-fill' });
 progressBar.append(progressFill);
 
+const escapedCopyRichBtn = el('button', { class: 'dv-btn dv-btn-primary', text: t('copyRendered') });
+escapedCopyRichBtn.type = 'button';
+const escapedCopyPlainBtn = el('button', { class: 'dv-btn', text: t('copyUnescaped') });
+escapedCopyPlainBtn.type = 'button';
+const flashCopyBtn = (btn: HTMLButtonElement, label: string) => {
+  btn.textContent = t('copied');
+  setTimeout(() => {
+    btn.textContent = label;
+  }, 1500);
+};
+escapedCopyRichBtn.addEventListener('click', () => {
+  void copyRenderedContent(article.innerHTML, rawSource.trim()).then((ok) => {
+    if (ok) flashCopyBtn(escapedCopyRichBtn, t('copyRendered'));
+  });
+});
+escapedCopyPlainBtn.addEventListener('click', () => {
+  void navigator.clipboard?.writeText(rawSource.trim()).then(() => {
+    flashCopyBtn(escapedCopyPlainBtn, t('copyUnescaped'));
+  });
+});
+const escapedBanner = el('div', { class: 'dv-escaped-banner' }, [
+  el('span', { text: t('escapedNotice') }),
+  el('div', { class: 'dv-spacer' }),
+  escapedCopyRichBtn,
+  escapedCopyPlainBtn,
+]);
+escapedBanner.hidden = true;
+
 const topBar = customToolbar({
   subtitle: 'Markdown',
   slots: [
@@ -429,6 +463,12 @@ const topBar = customToolbar({
     { id: 'ai', slotId: 'ai', label: t('aiAssistant'), icon: 'sparkle', onClick: () => ai.open() },
     { id: 'slideMode', label: t('mdSlideMode'), icon: 'play', toolbarNode: slideModeBtn, onClick: () => slideDeck.open() },
     { id: 'focusMode', label: t('mdFocusMode'), icon: 'focus', toolbarNode: focusToggle.node, onClick: () => setFocusMode(!focusMode) },
+    {
+      id: 'copyRendered',
+      label: t('copyRendered'),
+      icon: 'export',
+      onClick: () => void copyRenderedContent(article.innerHTML, rawSource.trim()),
+    },
     { id: 'exportHtml', label: t('exportHtml'), icon: 'export', onClick: () => exportAs('html') },
     { id: 'exportPdf', label: t('exportPdf'), hint: t('exportPdfHint'), icon: 'export', onClick: () => exportAs('pdf') },
     { id: 'history', slotId: 'history', label: t('history'), icon: 'history', visible: () => getFileState().history, onClick: () => post({ type: 'history' }) },
@@ -471,11 +511,13 @@ const mdStatusBar = el('div', { class: 'dv-statusbar' }, [el('div', { class: 'dv
 scroller.tabIndex = -1;
 app.append(
   topBar.node,
+  escapedBanner,
   progressBar,
   el('div', { class: 'dv-body' }, [sidebar.node, el('div', { class: 'dv-main' }, [sidebar.expandBtn, scroller])]),
   mdStatusBar,
   focusExitPill,
 );
+attachSelectionRenderPopover(article);
 setEditMode(readState().mdEdit === true);
 setRtl(rtl);
 
@@ -540,7 +582,7 @@ window.addEventListener('paste', (e) => {
   });
 });
 
-// Floating "Inspect in DocsView Image" pill on hovered local images + Mermaid click-to-zoom
+// Floating "Inspect in DocNext Image" pill on hovered local images + Mermaid click-to-zoom
 let hoveredImgSrc = '';
 const inspectImgBtn = el('button', { class: 'md-img-inspect-pill', title: t('mdInspectImage') });
 inspectImgBtn.type = 'button';
@@ -925,6 +967,8 @@ document.addEventListener('click', (event) => {
 onMessage((message) => {
   if (message.type === 'render') {
     rawSource = message.source;
+    escapedDecoded = Boolean(message.escapedDecoded);
+    escapedBanner.hidden = !escapedDecoded;
     cachedSourceLines = undefined;
     render(message.html, message.toc);
   } else if (message.type === 'scrollTo') {

@@ -1,4 +1,4 @@
-// Deterministic LIFO transient overlay & Escape-key manager for all DocsView webviews
+// Deterministic LIFO transient overlay & Escape-key manager for all DocNext webviews
 // (inspired by `vscode-git-map/src/escapeStack.ts`).
 // Ensures `Escape` always closes the topmost open surface first and restores focus predictably,
 // while exposing `getOpenOverlayIds()` for deterministic UI & Agent inspection (AX).
@@ -102,7 +102,7 @@ class WebviewOverlayStack {
 export const overlayStack = new WebviewOverlayStack();
 
 /**
- * Keeps the host's `docsview.getViewerState` snapshot synced in real time whenever transient
+ * Keeps the host's `docnext.getViewerState` snapshot synced in real time whenever transient
  * overlays open or close (only after `isReady()` becomes true so initial load status comes first).
  */
 export function bindLiveViewerStatus(

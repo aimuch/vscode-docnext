@@ -18,7 +18,7 @@ class EpubDocument implements vscode.CustomDocument {
 }
 
 export class EpubPreviewProvider implements vscode.CustomReadonlyEditorProvider<EpubDocument> {
-  static readonly viewType = 'docsview.epub';
+  static readonly viewType = 'docnext.epub';
 
   constructor(private readonly context: vscode.ExtensionContext) {}
 

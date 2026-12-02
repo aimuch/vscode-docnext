@@ -1,4 +1,4 @@
-// Pure memory-bounded undo/redo session for raster & vector image edits (`docsview.image`).
+// Pure memory-bounded undo/redo session for raster & vector image edits (`docnext.image`).
 // Evicts byte buffers directly on older step objects (`step.before = undefined`) so closures held
 // by VS Code's CustomDocumentEditEvent stack release their multi-megabyte Uint8Arrays to GC.
 

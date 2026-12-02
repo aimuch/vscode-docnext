@@ -1,6 +1,6 @@
-// Agent Experience (AX) & programmatic inspection APIs for DocsView:
-// - `docsview.getViewerState`: deterministic snapshot of open viewer finite-state machines & overlays
-// - `docsview.readDocumentMarkdown`: zero-dependency binary/office/sheet/archive -> clean Markdown reader
+// Agent Experience (AX) & programmatic inspection APIs for DocNext:
+// - `docnext.getViewerState`: deterministic snapshot of open viewer finite-state machines & overlays
+// - `docnext.readDocumentMarkdown`: zero-dependency binary/office/sheet/archive -> clean Markdown reader
 import * as vscode from 'vscode';
 import { getViewerStates, type ViewerStateSnapshot } from './status';
 
@@ -89,7 +89,7 @@ export async function readDocumentMarkdown(
   }
   if (IMAGE_EXTS.has(ext) || MEDIA_EXTS.has(ext)) {
     const kindLabel = IMAGE_EXTS.has(ext) ? 'Image' : 'Audio/Video Media';
-    return `# ${fileName}\n\n- Type: ${kindLabel} (.${ext})\n- Size: ${(fileSize / 1024).toFixed(1)} KB\n\n_(Binary media asset — open in DocsView to inspect or run Vision AI.)_`;
+    return `# ${fileName}\n\n- Type: ${kindLabel} (.${ext})\n- Size: ${(fileSize / 1024).toFixed(1)} KB\n\n_(Binary media asset — open in DocNext to inspect or run Vision AI.)_`;
   }
   if (fileSize > 50 * 1024 * 1024) {
     throw new Error(`File "${fileName}" (${Math.round(fileSize / (1024 * 1024))} MB) exceeds the 50 MB Markdown extraction limit.`);
@@ -257,7 +257,7 @@ export async function readDocumentMarkdown(
 export function registerAgentTools(getActiveResource: () => vscode.Uri | undefined): vscode.Disposable[] {
   return [
     vscode.commands.registerCommand(
-      'docsview.getViewerState',
+      'docnext.getViewerState',
       (uriInput?: vscode.Uri | string): ViewerStateSnapshot[] => {
         const explicit = toUri(uriInput);
         if (explicit) {
@@ -274,7 +274,7 @@ export function registerAgentTools(getActiveResource: () => vscode.Uri | undefin
       },
     ),
     vscode.commands.registerCommand(
-      'docsview.readDocumentMarkdown',
+      'docnext.readDocumentMarkdown',
       async (
         uriInput?: vscode.Uri | string,
         opts?: { maxChars?: number; sheetIndex?: number },

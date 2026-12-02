@@ -727,7 +727,7 @@ describe('JSONL, EPUB & Archive engines', () => {
     new DataView(phys.buffer).setUint32(0, 11811, false); // ~300 DPI
     new DataView(phys.buffer).setUint32(4, 11811, false);
     phys[8] = 1;
-    const textPayload = new TextEncoder().encode('Software\0DocsView Studio');
+    const textPayload = new TextEncoder().encode('Software\0DocNext Studio');
     const pngSig = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
     const chunks = [pngSig, makePngChunk('IHDR', ihdr), makePngChunk('pHYs', phys), makePngChunk('tEXt', textPayload), makePngChunk('IEND', new Uint8Array(0))];
     const totalLen = chunks.reduce((s, c) => s + c.length, 0);
@@ -741,7 +741,7 @@ describe('JSONL, EPUB & Archive engines', () => {
     expect(meta).toEqual([
       { key: 'Color', value: '8-bit RGBA' },
       { key: 'DPI', value: '300 DPI' },
-      { key: 'Software', value: 'DocsView Studio' },
+      { key: 'Software', value: 'DocNext Studio' },
     ]);
   });
 });

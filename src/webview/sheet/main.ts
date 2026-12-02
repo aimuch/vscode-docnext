@@ -21,6 +21,7 @@ import { createFindBar } from '../shared/find';
 import { icons } from '../shared/icons';
 import { openAccessibleModal } from '../shared/modal';
 import { bindLiveViewerStatus, overlayStack } from '../shared/overlayStack';
+import { attachSelectionRenderPopover } from '../shared/selectionRenderPopover';
 import { readState, writeState } from '../shared/sidebar';
 import {
   customToolbar,
@@ -1534,6 +1535,8 @@ bindLiveViewerStatus(
   () => models.has(active),
 );
 app.append(topBar.node, replaceBar, notice.node, sheetMain, statusBar);
+const inspectorEditor = jsonlInspector.node.querySelector<HTMLTextAreaElement>('textarea');
+attachSelectionRenderPopover(sheetMain, inspectorEditor ? [formula, inspectorEditor] : [formula]);
 showStatus(gridHost, t('loading'));
 
 // ---------------------------------------------------------------- helpers

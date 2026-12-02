@@ -13,6 +13,7 @@ import { JsonlEditorProvider } from './host/jsonl/provider';
 import { MarkdownPreviewProvider } from './host/markdown/provider';
 import { cleanupMediaTempFiles, MediaPreviewProvider } from './host/media/provider';
 import { OfficeEditorProvider } from './host/office/provider';
+import { registerSelectionRenderer } from './host/selectionRenderer';
 import { getViewerStates, onViewerStatus } from './host/status';
 import {
   broadcastHostMessage,
@@ -49,6 +50,7 @@ export function activate(context: vscode.ExtensionContext): {
     ...initAiHost(context, broadcastHostMessage),
     ...watchViews(),
     watchTextSaves(),
+    ...registerSelectionRenderer(),
     ...registerAgentTools(activeResource),
     ...BinaryPreviewProvider.viewTypes.map((viewType) =>
       vscode.window.registerCustomEditorProvider(viewType, binary, {
@@ -94,31 +96,31 @@ export function activate(context: vscode.ExtensionContext): {
   );
 
   context.subscriptions.push(
-    vscode.commands.registerCommand('docsview.showPreview', async (uri?: vscode.Uri) => {
+    vscode.commands.registerCommand('docnext.showPreview', async (uri?: vscode.Uri) => {
       const target = uri ?? activeResource();
       if (target) {
         await openSinglePreview(target);
       }
     }),
-    vscode.commands.registerCommand('docsview.showPreviewToSide', async (uri?: vscode.Uri) => {
+    vscode.commands.registerCommand('docnext.showPreviewToSide', async (uri?: vscode.Uri) => {
       const target = uri ?? activeResource();
       if (target) {
         await openSplitPreview(target, 'preview');
       }
     }),
-    vscode.commands.registerCommand('docsview.showHistory', async (uri?: vscode.Uri) => {
+    vscode.commands.registerCommand('docnext.showHistory', async (uri?: vscode.Uri) => {
       const target = uri ?? activeResource();
       if (target) {
         await showHistory(target);
       }
     }),
-    vscode.commands.registerCommand('docsview.showSource', async (uri?: vscode.Uri) => {
+    vscode.commands.registerCommand('docnext.showSource', async (uri?: vscode.Uri) => {
       const target = uri ?? activeResource();
       if (target) {
         await openSingleSource(target);
       }
     }),
-    vscode.commands.registerCommand('docsview.ai.openAssistant', async () => {
+    vscode.commands.registerCommand('docnext.ai.openAssistant', async () => {
       if (!openAiInActiveView()) {
         const target = activeResource();
         if (target) {
@@ -127,8 +129,8 @@ export function activate(context: vscode.ExtensionContext): {
         }
       }
     }),
-    vscode.commands.registerCommand('docsview.ai.setApiKey', (explicitKey?: string) => setAiApiKey(explicitKey)),
-    vscode.commands.registerCommand('docsview.ai.clearApiKey', () => clearAiApiKey()),
+    vscode.commands.registerCommand('docnext.ai.setApiKey', (explicitKey?: string) => setAiApiKey(explicitKey)),
+    vscode.commands.registerCommand('docnext.ai.clearApiKey', () => clearAiApiKey()),
   );
 
   // Lets tests, agents, and other extensions observe state and read structured documents.

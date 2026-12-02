@@ -1,4 +1,4 @@
-// Shared, format-aware AI Assistant controller & floating workbench card for DocsView webviews.
+// Shared, format-aware AI Assistant controller & floating workbench card for DocNext webviews.
 // Supports multi-turn follow-ups, prompt history (↑/↓), safe Markdown formatting + inline word Diff preview,
 // quick model switching, and multimodal image payloads — driven by `StateMachine<AiUiPhase>` + `overlayStack`.
 import type { AiActionKind, AiChatTurn, AiPromptContext, AiSheetSchemaContext, ViewerKind } from '../../common/protocol';

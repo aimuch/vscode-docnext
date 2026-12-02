@@ -435,7 +435,7 @@ export function applyDocxMutations(bytes: Uint8Array, mutations: readonly DocMut
         }
       }
       const newId = String(maxId + 1);
-      const author = mut.author?.trim() || 'DocsView';
+      const author = mut.author?.trim() || 'DocNext';
       const initials = author.slice(0, 2).toUpperCase();
       const cEl = cDoc.createElementNS(W_NS, 'w:comment');
       cEl.setAttribute('w:id', newId);

@@ -12,7 +12,7 @@ declare function acquireVsCodeApi(): VsCodeApi;
 const vscode = acquireVsCodeApi();
 
 export const config: WebviewConfig = JSON.parse(
-  document.querySelector<HTMLMetaElement>('meta[name="docsview-config"]')!.content,
+  document.querySelector<HTMLMetaElement>('meta[name="docnext-config"]')!.content,
 );
 
 export function t(key: StringKey, ...args: (string | number)[]): string {

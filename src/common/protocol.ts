@@ -250,7 +250,7 @@ export type SplitPosition = 'sourceLeft' | 'previewLeft';
 export type LoupePosition = 'follow' | 'fixed';
 export type SidebarPosition = 'left' | 'right';
 
-/** User preferences shared by every DocsView editor (stored in VS Code settings). */
+/** User preferences shared by every DocNext editor (stored in VS Code settings). */
 export interface Appearance {
   theme: ThemeId;
   scheme: SchemeSetting;
@@ -550,7 +550,7 @@ export type HostMessage =
   | { type: 'compareImage'; name: string; bytes: Uint8Array }
   | { type: 'annotationsLoaded'; format: AnnotationExportFormat; content: string; classesText?: string }
   /** `source` is the full Markdown text, for editing a block in place. */
-  | { type: 'render'; html: string; toc: TocEntry[]; source: string }
+  | { type: 'render'; html: string; toc: TocEntry[]; source: string; escapedDecoded?: boolean }
   | { type: 'scrollTo'; line: number }
   | { type: 'workbook'; info: WorkbookInfo; active: number }
   | { type: 'sheet'; index: number; model: SheetModel }
@@ -600,7 +600,7 @@ export type WebviewMessage =
   | { type: 'formatCells'; index: number; r0: number; c0: number; r1: number; c1: number; patch: CellFormatPatch }
   /** Compare current document/spreadsheet against latest version history or a user-chosen file. */
   | { type: 'compareDocument'; fromHistory?: boolean }
-  /** Media: save a captured video frame PNG and open it directly in DocsView Image Inspector. */
+  /** Media: save a captured video frame PNG and open it directly in DocNext Image Inspector. */
   | { type: 'openCapturedImage'; bytes: Uint8Array; suffix?: string }
   /** Sheets: save a copy of sheet `index` in another format. */
   | { type: 'convert'; index: number; format: 'csv' | 'tsv' | 'xlsx' | 'jsonl' }
@@ -626,7 +626,7 @@ export type WebviewMessage =
   | { type: 'saveBytesExport'; ext: string; suffix?: string; bytes: Uint8Array }
   /** Markdown: save pasted clipboard image into `assets/` and insert markdown link. */
   | { type: 'pasteImage'; bytes: Uint8Array; ext: string; insertAtLine?: number }
-  /** Markdown: open local image inside DocsView Image Inspector. */
+  /** Markdown: open local image inside DocNext Image Inspector. */
   | { type: 'inspectImage'; src: string }
   /** PDF: extract a page range into a new PDF file. */
   | { type: 'extractPdfPages'; currentPage: number; totalPages: number }
@@ -646,7 +646,7 @@ export type WebviewMessage =
   | { type: 'aiCancel'; requestId: number }
   /** AI Assistant: request current AI provider settings (and optionally probe `/models`). */
   | { type: 'aiGetSettings'; discoverModels?: boolean }
-  /** AI Assistant: update `docsview.ai.provider`, `baseUrl`, or `model` in VS Code machine settings. */
+  /** AI Assistant: update `docnext.ai.provider`, `baseUrl`, or `model` in VS Code machine settings. */
   | { type: 'aiUpdateSettings'; provider?: AiProviderId; baseUrl?: string; model?: string }
   /** AI Assistant: prompt to store or clear API key in VS Code SecretStorage. */
   | { type: 'aiManageKey'; op: 'set' | 'clear' }

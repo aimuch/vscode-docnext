@@ -50,7 +50,7 @@ jobs:
       - name: Package .vsix
         id: package
         run: |
-          name="docsview-${{ steps.version.outputs.version }}.vsix"
+          name="docnext-${{ steps.version.outputs.version }}.vsix"
           npx vsce package --no-dependencies --out "$name"
           echo "vsix=$name" >> "$GITHUB_OUTPUT"
           ls -l "$name"
@@ -110,7 +110,7 @@ jobs:
           else
             gh release create "$tag" "$VSIX" \
               --target "$GITHUB_SHA" \
-              --title "DocsView $VERSION" \
+              --title "DocNext $VERSION" \
               --notes-file notes.md \
               --latest
           fi

@@ -1,6 +1,6 @@
 // Built-in Audio & Video Media Player (MP3/WAV/OGG/M4A/FLAC, MP4/WebM/MOV).
 // Streams media directly via webview.asWebviewUri (zero base64 memory bloat) and supports
-// capturing video frames straight into DocsView's Image Inspector.
+// capturing video frames straight into DocNext's Image Inspector.
 import * as os from 'node:os';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
@@ -42,7 +42,7 @@ class MediaDocument implements vscode.CustomDocument {
 }
 
 export class MediaPreviewProvider implements vscode.CustomReadonlyEditorProvider<MediaDocument> {
-  static readonly viewType = 'docsview.media';
+  static readonly viewType = 'docnext.media';
 
   constructor(private readonly context: vscode.ExtensionContext) {}
 
@@ -72,14 +72,14 @@ export class MediaPreviewProvider implements vscode.CustomReadonlyEditorProvider
       } else if (message.type === 'openCapturedImage') {
         void (async () => {
           const safe = (message.suffix || 'frame').replace(/[^a-zA-Z0-9._-]/g, '_');
-          const outUri = vscode.Uri.file(path.join(os.tmpdir(), `docsview-${Date.now()}-${safe}.png`));
+          const outUri = vscode.Uri.file(path.join(os.tmpdir(), `docnext-${Date.now()}-${safe}.png`));
           const bytes = toSafeUint8Array(message.bytes);
           if (!bytes.byteLength) {
             return;
           }
           capturedTempUris.add(outUri);
           await vscode.workspace.fs.writeFile(outUri, bytes);
-          await vscode.commands.executeCommand('vscode.openWith', outUri, 'docsview.image');
+          await vscode.commands.executeCommand('vscode.openWith', outUri, 'docnext.image');
         })().catch((err: unknown) =>
           vscode.window.showErrorMessage(String(err instanceof Error ? err.message : err)),
         );

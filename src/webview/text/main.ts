@@ -6,6 +6,7 @@ import { createAiAssistant } from '../shared/aiAssistant';
 import { app, el, onMessage, post, showStatus, t } from '../shared/api';
 import { createFindWidget, PreviewFind } from '../shared/find';
 import { overlayStack } from '../shared/overlayStack';
+import { attachSelectionRenderPopover } from '../shared/selectionRenderPopover';
 import { customToolbar, iconButton, noticeBanner, openExternalButton, openExternalMenuItem } from '../shared/ui';
 import { createZoom } from '../shared/zoom';
 
@@ -82,6 +83,7 @@ const topBar = customToolbar({
 openTextDrawerFn = () => topBar.openDrawer();
 
 app.append(topBar.node, notice.node, stage, statusBar);
+attachSelectionRenderPopover(page);
 showStatus(page, t('loading'));
 
 onMessage((message) => {

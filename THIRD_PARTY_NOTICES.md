@@ -1,6 +1,6 @@
 # Third-party notices
 
-DocsView bundles the following open-source libraries (and their transitive dependencies) into `dist/`. No other VS Code extension is required or used.
+DocNext bundles the following open-source libraries (and their transitive dependencies) into `dist/`. No other VS Code extension is required or used.
 
 | Library | Version | License | Used for |
 | --- | --- | --- | --- |
@@ -21,4 +21,4 @@ DocsView bundles the following open-source libraries (and their transitive depen
 | [PDF.js](https://github.com/mozilla/pdf.js) (`pdfjs-dist`) | 6.5.438 | Apache-2.0 | PDF rendering; ships CMaps, standard fonts and image decoders under their own licenses (see `dist/webview/pdfjs/`) |
 | [pptx-preview](https://www.npmjs.com/package/pptx-preview) | 1.0.7 | ISC | pptx rendering; depends on Apache ECharts (Apache-2.0), lodash (MIT), uuid (MIT), tslib (0BSD) |
 
-Note on `pptx-preview`: the npm package is published under the ISC license and its README states the package may be used free of charge, including commercially, but its source code is not public. Review this before publishing DocsView to a marketplace if that matters for your distribution.
+Note on `pptx-preview`: the npm package is published under the ISC license and its README states the package may be used free of charge, including commercially, but its source code is not public. Review this before publishing DocNext to a marketplace if that matters for your distribution.

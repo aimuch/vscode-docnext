@@ -15,7 +15,7 @@ import {
   type LanguageModelTarget,
 } from './aiProviders';
 
-const CONSENT_STATE_KEY = 'docsview.ai.consentedTargets';
+const CONSENT_STATE_KEY = 'docnext.ai.consentedTargets';
 const STREAM_THROTTLE_MS = 75;
 
 let globalStateRef: vscode.Memento | null = null;
@@ -45,7 +45,7 @@ export function initAiHost(
       void pushSettingsToAll(false);
     }),
     vscode.workspace.onDidChangeConfiguration((e) => {
-      if (e.affectsConfiguration('docsview.ai')) {
+      if (e.affectsConfiguration('docnext.ai')) {
         void pushSettingsToAll(true);
       }
     }),
@@ -133,7 +133,7 @@ export function handleAiWebviewMessage(webview: vscode.Webview, uri: vscode.Uri,
 
     case 'aiUpdateSettings': {
       void (async () => {
-        const cfg = vscode.workspace.getConfiguration('docsview');
+        const cfg = vscode.workspace.getConfiguration('docnext');
         if (message.provider !== undefined) {
           await cfg.update('ai.provider', message.provider, vscode.ConfigurationTarget.Global);
           if (message.baseUrl === undefined) {

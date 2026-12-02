@@ -10,9 +10,9 @@ const nlsZh = JSON.parse(readFileSync(join(root, "package.nls.zh-cn.json"), "utf
 const ignore = readFileSync(join(root, ".vscodeignore"), "utf8");
 
 describe("package.json", () => {
-  it("puts DocsView preview buttons in the title bar of Markdown and CSV text editors", () => {
+  it("puts DocNext preview buttons in the title bar of Markdown and CSV text editors", () => {
     const titleBar: { command: string; when: string; group: string }[] = pkg.contributes.menus["editor/title"];
-    for (const command of ["docsview.showPreview", "docsview.showPreviewToSide"]) {
+    for (const command of ["docnext.showPreview", "docnext.showPreviewToSide"]) {
       const item = titleBar.find((m) => m.command === command);
       expect(item, command).toBeDefined();
       expect(item!.group).toMatch(/^navigation/);
@@ -21,12 +21,12 @@ describe("package.json", () => {
         expect(new RegExp(/=~ \/(.*)\/i/.exec(item!.when)![1], "i").test(ext)).toBe(true);
       }
     }
-    const source = titleBar.find((m) => m.command === "docsview.showSource");
-    expect(source?.when).toContain("activeCustomEditorId == \x27docsview.markdown\x27");
+    const source = titleBar.find((m) => m.command === "docnext.showSource");
+    expect(source?.when).toContain("activeCustomEditorId == \x27docnext.markdown\x27");
   });
 
   it("ships light and dark icons for those buttons", () => {
-    for (const command of ["docsview.showPreview", "docsview.showPreviewToSide", "docsview.showSource"]) {
+    for (const command of ["docnext.showPreview", "docnext.showPreviewToSide", "docnext.showSource"]) {
       const icon = pkg.contributes.commands.find((c: { command: string }) => c.command === command).icon;
       for (const variant of ["light", "dark"]) {
         expect(existsSync(join(root, icon[variant])), icon[variant]).toBe(true);
@@ -45,7 +45,7 @@ describe("package.json", () => {
   });
 
   it("declares the row/column highlight setting, on by default", () => {
-    expect(pkg.contributes.configuration.properties["docsview.highlightRowColumn"]).toMatchObject({
+    expect(pkg.contributes.configuration.properties["docnext.highlightRowColumn"]).toMatchObject({
       type: "boolean",
       default: true,
     });

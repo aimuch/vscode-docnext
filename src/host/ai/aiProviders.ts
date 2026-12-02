@@ -1,4 +1,4 @@
-// Multi-provider AI transport & SecretStorage manager for DocsView (`docsview.ai.*`),
+// Multi-provider AI transport & SecretStorage manager for DocNext (`docnext.ai.*`),
 // aligned 1:1 with `vscode-git-map`:
 // - Built-in VS Code Language Model API (`vscode.lm`)
 // - Direct OpenAI-compatible Chat Completions SSE streaming (`DeepSeek`, `Kimi`, `Doubao`, `Qwen`, `OpenAI`)
@@ -48,7 +48,7 @@ const PRESETS: Record<Exclude<AiProviderId, 'VS Code'>, AiProviderPreset> = {
   'OpenAI Compatible': { name: 'OpenAI Compatible', baseUrl: '', model: '', requiresApiKey: false },
 };
 
-const SECRET_PREFIX = 'docsview.ai.apiKey.';
+const SECRET_PREFIX = 'docnext.ai.apiKey.';
 const STREAM_TIMEOUT_MS = 60_000;
 const MODELS_DISCOVERY_TIMEOUT_MS = 2_500;
 
@@ -130,7 +130,7 @@ export function getHostLabel(baseUrl: string): string {
 }
 
 export function readRawAiConfig(): { provider: AiProviderId; baseUrl: string; model: string } {
-  const cfg = vscode.workspace.getConfiguration('docsview');
+  const cfg = vscode.workspace.getConfiguration('docnext');
   const rawProvider = cfg.get<string>('ai.provider', 'VS Code');
   const provider: AiProviderId = (ALL_AI_PROVIDERS as readonly string[]).includes(rawProvider)
     ? (rawProvider as AiProviderId)
@@ -267,7 +267,7 @@ export async function setAiApiKey(explicitKey?: string): Promise<boolean> {
   const direct = getDirectAiConfig();
   if (!direct) {
     void vscode.window.showInformationMessage(
-      'Choose a direct AI provider in "docsview.ai.provider" (or Settings → AI Assistant) first — VS Code built-in models do not require an API key.',
+      'Choose a direct AI provider in "docnext.ai.provider" (or Settings → AI Assistant) first — VS Code built-in models do not require an API key.',
     );
     return false;
   }
@@ -278,7 +278,7 @@ export async function setAiApiKey(explicitKey?: string): Promise<boolean> {
     typeof explicitKey === 'string'
       ? explicitKey
       : await vscode.window.showInputBox({
-          title: 'DocsView: Set AI API Key',
+          title: 'DocNext: Set AI API Key',
           prompt: `API key for ${direct.name} (stored securely in VS Code SecretStorage; sent only to ${getHostLabel(direct.baseUrl) || direct.name}).`,
           password: true,
           ignoreFocusOut: true,
@@ -313,7 +313,7 @@ export async function clearAiApiKey(): Promise<void> {
     }
   }
   if (stored.length === 0) {
-    void vscode.window.showInformationMessage('No AI API keys are stored in DocsView.');
+    void vscode.window.showInformationMessage('No AI API keys are stored in DocNext.');
     return;
   }
   if (stored.length === 1) {
@@ -412,7 +412,7 @@ export async function fetchProviderModels(
   }
 
   if (!direct.baseUrl) {
-    return { models: [], reachable: false, error: `Set "docsview.ai.baseUrl" for ${direct.name}.` };
+    return { models: [], reachable: false, error: `Set "docnext.ai.baseUrl" for ${direct.name}.` };
   }
   if (!/^https?:\/\//i.test(direct.baseUrl)) {
     return { models: [], reachable: false, error: 'Base URL must start with https:// or http://.' };
@@ -801,7 +801,7 @@ export async function runAiTarget(
     }
     const response = await model.sendRequest(
       lmMessages,
-      { justification: 'DocsView AI Assistant processes user-selected document excerpts and spreadsheet formulas.' },
+      { justification: 'DocNext AI Assistant processes user-selected document excerpts and spreadsheet formulas.' },
       token,
     );
     for await (const chunk of response.text) {

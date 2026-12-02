@@ -14,13 +14,13 @@ const MAX_CHARS = 40 * 1024 * 1024;
  * WorkspaceEdit, so undo/redo, dirty state, save, hot exit and encoding are VS Code's.
  */
 export class CsvEditorProvider implements vscode.CustomTextEditorProvider {
-  static readonly viewType = 'docsview.csv';
+  static readonly viewType = 'docnext.csv';
 
   constructor(private readonly context: vscode.ExtensionContext) {}
 
   resolveCustomTextEditor(document: vscode.TextDocument, panel: vscode.WebviewPanel): void {
     const name = document.uri.path.slice(document.uri.path.lastIndexOf('/') + 1);
-    const setting = vscode.workspace.getConfiguration('docsview', document.uri).get<string>('csv.delimiter', 'auto');
+    const setting = vscode.workspace.getConfiguration('docnext', document.uri).get<string>('csv.delimiter', 'auto');
     const eol = () => (document.eol === vscode.EndOfLine.CRLF ? '\r\n' : '\n');
     const session = new CsvSession(name, setting, eol());
     let disposed = false;

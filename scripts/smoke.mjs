@@ -24,7 +24,7 @@ if (!bin) {
 // Headless Linux (CI): no GPU, and Electron's sandbox is unavailable on recent Ubuntu runners.
 const platformArgs = process.platform === 'linux' ? ['--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage'] : [];
 
-const profile = mkdtempSync(join(tmpdir(), 'docsview-smoke-'));
+const profile = mkdtempSync(join(tmpdir(), 'docnext-smoke-'));
 const result = join(profile, 'result.json');
 const run = spawnSync(
   bin,
@@ -43,7 +43,7 @@ const run = spawnSync(
   ],
   {
     stdio: 'inherit',
-    env: { ...process.env, DOCSVIEW_SAMPLES: join(root, 'samples'), DOCSVIEW_RESULT: result },
+    env: { ...process.env, DOCNEXT_SAMPLES: join(root, 'samples'), DOCNEXT_RESULT: result },
     timeout: 10 * 60 * 1000,
   },
 );

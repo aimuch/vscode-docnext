@@ -11,7 +11,7 @@ export function formatCommentsAsMarkdown(
   comments.forEach((c, idx) => {
     const loc = targetLabel?.(c)?.trim();
     const locPart = loc ? `[${loc}] ` : '';
-    const authorPart = `**@${c.author || 'DocsView'}**`;
+    const authorPart = `**@${c.author || 'DocNext'}**`;
     const body = (c.text || '').replace(/\r?\n/g, ' ').trim();
     lines.push(`- [ ] **#${idx + 1}** ${locPart}${authorPart}: ${body}`);
     if (c.quote?.trim()) {

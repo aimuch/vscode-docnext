@@ -30,7 +30,7 @@ class DatabaseDocument implements vscode.CustomDocument {
 }
 
 export class DatabasePreviewProvider implements vscode.CustomReadonlyEditorProvider<DatabaseDocument> {
-  static readonly viewType = 'docsview.database';
+  static readonly viewType = 'docnext.database';
 
   constructor(private readonly context: vscode.ExtensionContext) {}
 

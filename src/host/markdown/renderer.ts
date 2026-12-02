@@ -159,7 +159,7 @@ export class MarkdownRenderer {
       return `<pre${line}><code${cls}>${code ?? escapeHtml(token.content)}</code></pre>\n`;
     };
 
-    md.core.ruler.push('docsview_annotate', (state) => {
+    md.core.ruler.push('docnext_annotate', (state) => {
       const env = state.env as unknown as Env;
       const used = new Map<string, number>();
       const tokens = state.tokens;

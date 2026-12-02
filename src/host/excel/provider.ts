@@ -30,7 +30,7 @@ class ExcelDocument implements vscode.CustomDocument {
  * ExcelSession); xls/ods open read-only.
  */
 export class ExcelEditorProvider implements vscode.CustomEditorProvider<ExcelDocument> {
-  static readonly viewType = 'docsview.excel';
+  static readonly viewType = 'docnext.excel';
 
   private readonly changeEmitter = new vscode.EventEmitter<vscode.CustomDocumentEditEvent<ExcelDocument>>();
   readonly onDidChangeCustomDocument = this.changeEmitter.event;

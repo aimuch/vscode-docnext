@@ -5,14 +5,14 @@ import type { ImageExportFormat } from '../common/protocol';
 import type { ConvertFormat } from './convert';
 import { parentUri, t } from './webviewHtml';
 
-/** Text formats that open as text unless the user makes DocsView their default. */
+/** Text formats that open as text unless the user makes DocNext their default. */
 const VIEW_FOR_EXTENSION: Record<string, string> = {
-  md: 'docsview.markdown',
-  markdown: 'docsview.markdown',
-  csv: 'docsview.csv',
-  tsv: 'docsview.csv',
-  jsonl: 'docsview.jsonl',
-  ndjson: 'docsview.jsonl',
+  md: 'docnext.markdown',
+  markdown: 'docnext.markdown',
+  csv: 'docnext.csv',
+  tsv: 'docnext.csv',
+  jsonl: 'docnext.jsonl',
+  ndjson: 'docnext.jsonl',
 };
 
 export function extensionOf(uri: vscode.Uri): string {
@@ -27,7 +27,7 @@ function associations(): Associations {
   return vscode.workspace.getConfiguration('workbench').get<Associations>('editorAssociations') ?? {};
 }
 
-/** Whether DocsView is the default editor for this file's extension; undefined when that is not configurable. */
+/** Whether DocNext is the default editor for this file's extension; undefined when that is not configurable. */
 export function isDefaultEditor(uri: vscode.Uri): boolean | undefined {
   const ext = extensionOf(uri);
   const viewType = VIEW_FOR_EXTENSION[ext];
@@ -41,7 +41,7 @@ export function isDefaultEditor(uri: vscode.Uri): boolean | undefined {
     : current[pattern] === viewType;
 }
 
-/** Makes DocsView the default editor for this file's extension, or removes that association. */
+/** Makes DocNext the default editor for this file's extension, or removes that association. */
 export async function setDefaultEditor(uri: vscode.Uri, on: boolean): Promise<void> {
   const ext = extensionOf(uri);
   const viewType = VIEW_FOR_EXTENSION[ext];
@@ -73,7 +73,7 @@ export async function askSaveLocation(source: vscode.Uri, ext: string, label: st
   });
 }
 
-/** Saves a converted copy and opens it with DocsView. */
+/** Saves a converted copy and opens it with DocNext. */
 export async function saveConverted(source: vscode.Uri, format: ConvertFormat, bytes: Uint8Array): Promise<void> {
   const target = await askSaveLocation(source, format, format.toUpperCase());
   if (!target) {
@@ -81,16 +81,16 @@ export async function saveConverted(source: vscode.Uri, format: ConvertFormat, b
   }
   await vscode.workspace.fs.writeFile(target, bytes);
   if (format === 'xlsx') {
-    await vscode.commands.executeCommand('vscode.openWith', target, 'docsview.excel');
+    await vscode.commands.executeCommand('vscode.openWith', target, 'docnext.excel');
   } else if (format === 'jsonl') {
-    await vscode.commands.executeCommand('vscode.openWith', target, 'docsview.jsonl');
+    await vscode.commands.executeCommand('vscode.openWith', target, 'docnext.jsonl');
   } else {
-    await vscode.commands.executeCommand('vscode.openWith', target, 'docsview.csv');
+    await vscode.commands.executeCommand('vscode.openWith', target, 'docnext.csv');
   }
   void vscode.window.showInformationMessage(t('converted', target.fsPath));
 }
 
-/** Saves a converted or cropped image copy and opens it in the DocsView image inspector. */
+/** Saves a converted or cropped image copy and opens it in the DocNext image inspector. */
 export async function saveConvertedImage(
   source: vscode.Uri,
   format: ImageExportFormat,
@@ -106,6 +106,6 @@ export async function saveConvertedImage(
     return;
   }
   await vscode.workspace.fs.writeFile(target, bytes);
-  await vscode.commands.executeCommand('vscode.openWith', target, 'docsview.image');
+  await vscode.commands.executeCommand('vscode.openWith', target, 'docnext.image');
   void vscode.window.showInformationMessage(t('converted', target.fsPath));
 }

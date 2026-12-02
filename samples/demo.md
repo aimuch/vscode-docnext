@@ -1,9 +1,9 @@
 ---
-title: DocsView 示例
+title: DocNext 示例
 author: demo
 ---
 
-# DocsView Markdown 示例
+# DocNext Markdown 示例
 
 ![logo](assets/logo.svg)
 

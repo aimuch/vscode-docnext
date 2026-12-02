@@ -119,10 +119,10 @@ interface Session {
 }
 
 const sessions = new Map<string, Session>();
-/** Stand-in for the docsview.* settings, shared by every open view like in VS Code. */
+/** Stand-in for the docnext.* settings, shared by every open view like in VS Code. */
 let appearance: Appearance = { ...DEFAULT_APPEARANCE };
 let toolbar: ToolbarConfig = { left: [...DEFAULT_TOOLBAR.left], right: [...DEFAULT_TOOLBAR.right] };
-/** Stand-in for workbench.editorAssociations: extensions DocsView opens by default. */
+/** Stand-in for workbench.editorAssociations: extensions DocNext opens by default. */
 const defaults = new Set<string>();
 
 function resolveLang(param: string | null): Lang {
@@ -482,8 +482,8 @@ function indexPage(): string {
       return `<li><code>${file}</code> — <a href="/view?file=${q}&theme=light">light</a> · <a href="/view?file=${q}&theme=dark">dark</a> · <a href="/view?file=${q}&theme=dark&lang=en">dark/en</a></li>`;
     })
     .join('\n');
-  return `<!DOCTYPE html><meta charset="utf-8"><title>DocsView dev harness</title>
-<body style="font:14px/1.8 system-ui;padding:24px"><h2>DocsView dev harness</h2><ul>${rows}</ul>
+  return `<!DOCTYPE html><meta charset="utf-8"><title>DocNext dev harness</title>
+<body style="font:14px/1.8 system-ui;padding:24px"><h2>DocNext dev harness</h2><ul>${rows}</ul>
 <p>Run <code>npm run samples</code> if the list is empty.</p></body>`;
 }
 
@@ -657,5 +657,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(port, '127.0.0.1', () => {
-  console.log(`DocsView dev harness: http://localhost:${port}/`);
+  console.log(`DocNext dev harness: http://localhost:${port}/`);
 });

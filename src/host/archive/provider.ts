@@ -23,7 +23,7 @@ class ArchiveDocument implements vscode.CustomDocument {
   constructor(readonly uri: vscode.Uri) {}
 
   ensureTempDir(): vscode.Uri {
-    this.tempDir ??= vscode.Uri.file(join(tmpdir(), `docsview-arc-${randomBytes(6).toString('hex')}`));
+    this.tempDir ??= vscode.Uri.file(join(tmpdir(), `docnext-arc-${randomBytes(6).toString('hex')}`));
     return this.tempDir;
   }
 
@@ -40,7 +40,7 @@ class ArchiveDocument implements vscode.CustomDocument {
 }
 
 export class ArchivePreviewProvider implements vscode.CustomReadonlyEditorProvider<ArchiveDocument> {
-  static readonly viewType = 'docsview.archive';
+  static readonly viewType = 'docnext.archive';
 
   constructor(private readonly context: vscode.ExtensionContext) {}
 

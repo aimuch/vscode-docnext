@@ -1,5 +1,5 @@
 // Runs inside a real VS Code extension host (see scripts/smoke.mjs). Opens every sample
-// with its DocsView editor and waits for the webview to report that it rendered, which
+// with its DocNext editor and waits for the webview to report that it rendered, which
 // exercises what unit tests cannot: contribution points, CSP, asset URLs and workers.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -8,31 +8,31 @@ import * as vscode from 'vscode';
 import { runEditingChecks, type Api, type ViewerStatus } from './editing';
 
 const CASES: [file: string, viewType: string][] = [
-  ['demo.md', 'docsview.markdown'],
-  ['people.csv', 'docsview.csv'],
-  ['scores.tsv', 'docsview.csv'],
-  ['report.xlsx', 'docsview.excel'],
-  ['legacy.xls', 'docsview.excel'],
-  ['letter.docx', 'docsview.word'],
-  ['legacy.doc', 'docsview.word'],
-  ['paper.pdf', 'docsview.pdf'],
-  ['slides.pptx', 'docsview.pptx'],
-  ['assets/logo.svg', 'docsview.image'],
+  ['demo.md', 'docnext.markdown'],
+  ['people.csv', 'docnext.csv'],
+  ['scores.tsv', 'docnext.csv'],
+  ['report.xlsx', 'docnext.excel'],
+  ['legacy.xls', 'docnext.excel'],
+  ['letter.docx', 'docnext.word'],
+  ['legacy.doc', 'docnext.word'],
+  ['paper.pdf', 'docnext.pdf'],
+  ['slides.pptx', 'docnext.pptx'],
+  ['assets/logo.svg', 'docnext.image'],
 ];
 
 const TIMEOUT_MS = 45_000;
 
 export async function run(): Promise<void> {
-  const samples = process.env.DOCSVIEW_SAMPLES;
-  const resultFile = process.env.DOCSVIEW_RESULT;
+  const samples = process.env.DOCNEXT_SAMPLES;
+  const resultFile = process.env.DOCNEXT_RESULT;
   if (!samples || !resultFile) {
-    throw new Error('DOCSVIEW_SAMPLES and DOCSVIEW_RESULT must be set');
+    throw new Error('DOCNEXT_SAMPLES and DOCNEXT_RESULT must be set');
   }
   const results: { file: string; viewType: string; ok: boolean; detail?: string; tab?: string }[] = [];
   try {
-    const extension = vscode.extensions.all.find((e) => e.packageJSON.name === 'docsview');
+    const extension = vscode.extensions.all.find((e) => e.packageJSON.name === 'docnext');
     if (!extension) {
-      throw new Error('docsview extension is not loaded');
+      throw new Error('docnext extension is not loaded');
     }
     const api = (await extension.activate()) as Api;
 
@@ -96,9 +96,9 @@ export async function run(): Promise<void> {
     writeFileSync(sampleZip, zipSync({ 'src/index.ts': strToU8('export const ok = true;\n') }));
 
     for (const [absFile, label, viewType] of [
-      [sampleJsonl, 'dataset.jsonl', 'docsview.jsonl'],
-      [sampleEpub, 'guide.epub', 'docsview.epub'],
-      [sampleZip, 'bundle.zip', 'docsview.archive'],
+      [sampleJsonl, 'dataset.jsonl', 'docnext.jsonl'],
+      [sampleEpub, 'guide.epub', 'docnext.epub'],
+      [sampleZip, 'bundle.zip', 'docnext.archive'],
     ] as const) {
       const uri = vscode.Uri.file(absFile);
       const status = new Promise<ViewerStatus>((resolve, reject) => {
@@ -141,21 +141,21 @@ export async function run(): Promise<void> {
             }
           });
         });
-      const config = vscode.workspace.getConfiguration('docsview');
+      const config = vscode.workspace.getConfiguration('docnext');
       try {
         // The preview may still be open from the first pass, in which case it is only revealed.
-        await vscode.commands.executeCommand('vscode.openWith', uri, 'docsview.markdown');
+        await vscode.commands.executeCommand('vscode.openWith', uri, 'docnext.markdown');
         await new Promise((r) => setTimeout(r, 1500));
         const again = waitForStatus('after the language change');
         // Pick the language the profile is not already showing, so the setting really changes it.
         const target = vscode.env.language.toLowerCase().startsWith('zh') ? 'en' : 'zh-cn';
         await config.update('language', target, vscode.ConfigurationTarget.Global);
         const s = await again;
-        results.push({ file: 'language switch reloads demo.md', viewType: 'docsview.markdown', ok: s.ok, detail: s.detail });
+        results.push({ file: 'language switch reloads demo.md', viewType: 'docnext.markdown', ok: s.ok, detail: s.detail });
       } catch (err) {
         results.push({
           file: 'language switch reloads demo.md',
-          viewType: 'docsview.markdown',
+          viewType: 'docnext.markdown',
           ok: false,
           detail: err instanceof Error ? err.message : String(err),
         });
@@ -164,7 +164,7 @@ export async function run(): Promise<void> {
       }
     }
 
-    // Binary formats must open in DocsView by default (priority "default"), text ones must not.
+    // Binary formats must open in DocNext by default (priority "default"), text ones must not.
     for (const [file, expectCustom] of [
       ['report.xlsx', true],
       ['paper.pdf', true],
@@ -174,26 +174,26 @@ export async function run(): Promise<void> {
       await vscode.commands.executeCommand('vscode.open', vscode.Uri.file(join(samples, file)));
       await new Promise((r) => setTimeout(r, 1500));
       const input = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
-      const isCustom = input instanceof vscode.TabInputCustom && input.viewType.startsWith('docsview.');
+      const isCustom = input instanceof vscode.TabInputCustom && input.viewType.startsWith('docnext.');
       results.push({
         file: `default editor for ${file}`,
-        viewType: expectCustom ? 'docsview.*' : 'text',
+        viewType: expectCustom ? 'docnext.*' : 'text',
         ok: isCustom === expectCustom,
         detail: input instanceof vscode.TabInputCustom ? input.viewType : input?.constructor.name,
       });
     }
 
-    // AX commands: `docsview.readDocumentMarkdown` & `docsview.getViewerState`
+    // AX commands: `docnext.readDocumentMarkdown` & `docnext.getViewerState`
     {
       const xlsxUri = vscode.Uri.file(join(samples, 'report.xlsx'));
-      const md = await vscode.commands.executeCommand<string>('docsview.readDocumentMarkdown', xlsxUri);
+      const md = await vscode.commands.executeCommand<string>('docnext.readDocumentMarkdown', xlsxUri);
       results.push({
         file: 'AX readDocumentMarkdown(report.xlsx)',
         viewType: 'command',
         ok: typeof md === 'string' && md.includes('|') && md.includes('report.xlsx'),
         detail: `${md?.length ?? 0} chars`,
       });
-      const states = await vscode.commands.executeCommand<{ kind: string; mode: string }[]>('docsview.getViewerState');
+      const states = await vscode.commands.executeCommand<{ kind: string; mode: string }[]>('docnext.getViewerState');
       results.push({
         file: 'AX getViewerState()',
         viewType: 'command',

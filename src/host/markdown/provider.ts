@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { decodeTextFileForRender } from '../../common/escapedString';
 import type { HostMessage, WebviewMessage } from '../../common/protocol';
 import { setPendingOfficePage } from '../office/provider';
 import { configureWebview, debounce, handleCommonMessage, parentUri, onWebviewMessage, t } from '../webviewHtml';
@@ -13,7 +14,7 @@ function safeDecode(value: string): string {
 }
 
 export class MarkdownPreviewProvider implements vscode.CustomTextEditorProvider {
-  static readonly viewType = 'docsview.markdown';
+  static readonly viewType = 'docnext.markdown';
 
   private rendererPromise: Promise<MarkdownRenderer> | undefined;
 
@@ -48,7 +49,14 @@ export class MarkdownPreviewProvider implements vscode.CustomTextEditorProvider 
         return;
       }
       lastRenderedSource = source;
-      post({ type: 'render', ...renderer.render(source), source });
+      const decoded = decodeTextFileForRender(source);
+      const renderSource = decoded.decoded ? decoded.text : source;
+      post({
+        type: 'render',
+        ...renderer.render(renderSource),
+        source: renderSource,
+        escapedDecoded: decoded.decoded || undefined,
+      });
     };
     const scheduleUpdate = debounce(() => void update(false), 60);
     const scheduleDiskUpdate = debounce(() => void update(true), 120);
@@ -66,7 +74,7 @@ export class MarkdownPreviewProvider implements vscode.CustomTextEditorProvider 
       });
     };
     const scrollSync = () =>
-      vscode.workspace.getConfiguration('docsview', document.uri).get<boolean>('markdown.scrollSync', true);
+      vscode.workspace.getConfiguration('docnext', document.uri).get<boolean>('markdown.scrollSync', true);
 
     const disposables: vscode.Disposable[] = [
       watcher,
@@ -182,7 +190,7 @@ export class MarkdownPreviewProvider implements vscode.CustomTextEditorProvider 
                 ? vscode.Uri.joinPath(root, rawPath)
                 : vscode.Uri.joinPath(parentUri(document.uri), rawPath);
               await vscode.workspace.fs.stat(target);
-              await vscode.commands.executeCommand('vscode.openWith', target, 'docsview.image');
+              await vscode.commands.executeCommand('vscode.openWith', target, 'docnext.image');
             })().catch((err: unknown) =>
               vscode.window.showWarningMessage(String(err instanceof Error ? err.message : err)),
             );
@@ -297,7 +305,7 @@ export class MarkdownPreviewProvider implements vscode.CustomTextEditorProvider 
       if (pageMatch && /\.(?:pdf|pptx)$/i.test(target.path)) {
         const pageNum = Math.max(1, Number(pageMatch[1]));
         setPendingOfficePage(target, pageNum);
-        const viewType = target.path.toLowerCase().endsWith('.pdf') ? 'docsview.pdf' : 'docsview.pptx';
+        const viewType = target.path.toLowerCase().endsWith('.pdf') ? 'docnext.pdf' : 'docnext.pptx';
         await vscode.commands.executeCommand('vscode.openWith', target, viewType);
         return;
       }
@@ -324,7 +332,7 @@ export class MarkdownPreviewProvider implements vscode.CustomTextEditorProvider 
       }
       await vscode.commands.executeCommand('vscode.open', fragment ? target.with({ fragment }) : target);
     } catch {
-      void vscode.window.showWarningMessage(`DocsView: ${decoded}`);
+      void vscode.window.showWarningMessage(`DocNext: ${decoded}`);
     }
   }
 }

@@ -1,4 +1,4 @@
-// Canvas encoding & geometric transform helpers for the Image viewer (`docsview.image`).
+// Canvas encoding & geometric transform helpers for the Image viewer (`docnext.image`).
 import type { ImageExportFormat } from '../../common/protocol';
 import { encodeBmp, encodeIcoFromPng, type ImageTransformOp, type PixelRect } from './bbox';
 

@@ -142,7 +142,7 @@ describe('Performance Optimizations (PERF-1, PERF-2, PERF-4)', () => {
     expect(countDocumentWords('')).toBe(0);
     expect(countDocumentWords('Hello world!')).toBe(2);
     expect(countDocumentWords("don't state-of-the-art v0_9")).toBe(3);
-    expect(countDocumentWords('你好世界 DocsView 2026')).toBe(6); // 4 CJK + 2 Latin/number tokens
+    expect(countDocumentWords('你好世界 DocNext 2026')).toBe(6); // 4 CJK + 2 Latin/number tokens
   });
 
   it('computeSelectionStats stops at populatedRowBound and rowLengthAt on sparse sheets', () => {

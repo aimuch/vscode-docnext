@@ -17,6 +17,12 @@ vi.mock('../../src/webview/shared/overlayStack', () => ({
 }));
 
 import { buildParagraphDiff, buildSheetsDiff } from '../../src/common/docDiff';
+import {
+  decodeTextFileForRender,
+  looksLikeEscapedString,
+  renderSimpleMarkdownHtml,
+  unescapeRichString,
+} from '../../src/common/escapedString';
 import { diffInlineText, diffLineArrays } from '../../src/common/textDiff';
 import { readParquetFile, readSqliteDatabase } from '../../src/host/database';
 import { applyPdfMutations, extractPdfText, extractPdfTextWithMeta, OfficeSession } from '../../src/host/office';
@@ -228,9 +234,9 @@ function buildSyntheticParquet(): Uint8Array {
 
 describe('v0.10.0 features', () => {
   it('computes inline word diffs and line diffs accurately', () => {
-    const inline = diffInlineText('Hello world today', 'Hello DocsView today');
+    const inline = diffInlineText('Hello world today', 'Hello DocNext today');
     expect(inline.some((t) => t.kind === 'del' && t.text.includes('world'))).toBe(true);
-    expect(inline.some((t) => t.kind === 'add' && t.text.includes('DocsView'))).toBe(true);
+    expect(inline.some((t) => t.kind === 'add' && t.text.includes('DocNext'))).toBe(true);
 
     const lines = diffLineArrays(['a', 'b', 'c'], ['a', 'x', 'c', 'd']);
     expect(lines.filter((l) => l.kind === 'del').map((l) => l.text)).toEqual(['b']);
@@ -357,12 +363,12 @@ describe('v0.10.0 features', () => {
     const doc = await PDFDocument.create();
     const font = await doc.embedFont(StandardFonts.Helvetica);
     const page = doc.addPage([400, 600]);
-    page.drawText('Hello DocsView PDF', { x: 40, y: 500, size: 18, font });
+    page.drawText('Hello DocNext PDF', { x: 40, y: 500, size: 18, font });
     const rawPdf = new Uint8Array(await doc.save());
 
     const extracted = await extractPdfText(rawPdf);
     expect(extracted).toHaveLength(1);
-    expect(extracted[0]).toContain('Hello DocsView PDF');
+    expect(extracted[0]).toContain('Hello DocNext PDF');
 
     const stamped = await applyPdfMutations(rawPdf, [
       {
@@ -628,7 +634,7 @@ describe('v0.10.0 features', () => {
     const cidFontDict = doc.context.obj({
       Type: 'Font',
       Subtype: 'Type0',
-      BaseFont: 'DocsViewTestCJK',
+      BaseFont: 'DocNextTestCJK',
       Encoding: 'Identity-H',
       ToUnicode: toUnicodeRef,
     });
@@ -675,5 +681,46 @@ describe('v0.10.0 features', () => {
     expect(extracted).toHaveLength(1);
     expect(extracted[0]).toContain('Title: 中文测试');
     expect(extracted[0]).toContain('完成');
+  });
+
+  it('decodes JSON-escaped prompt strings, unquoted escaped selections, JSON prompt objects, and renders Markdown safely', () => {
+    const sample =
+      '"\\n根据微信截图、query、history和memory，规划有序任务列表`task`，并针对`task[0]`输出单步操作`ui_action`。\\n只输出JSON：{\\"task\\": [...], \\"ui_action\\": {...}}。\\n\\n### 0. history 使用边界（最高优先级，违反即错）\\n- history 只用于消歧「联系人/群」\\n  - 播报约束：纯告知不出`ask_type`。\\n"';
+
+    expect(looksLikeEscapedString(sample)).toBe(true);
+    expect(looksLikeEscapedString('plain normal text without escapes')).toBe(false);
+
+    const decoded = unescapeRichString(sample);
+    expect(decoded.decoded).toBe(true);
+    expect(decoded.kind).toBe('json-string');
+    expect(decoded.text).toContain('只输出JSON：{"task": [...], "ui_action": {...}}。');
+    expect(decoded.text).toContain('### 0. history 使用边界（最高优先级，违反即错）');
+    expect(decoded.text).toContain('  - 播报约束：纯告知不出`ask_type`。');
+
+    // Selecting inside the quotes (without outer quotes) also decodes cleanly
+    const innerOnly = sample.slice(1, -1);
+    expect(looksLikeEscapedString(innerOnly)).toBe(true);
+    expect(unescapeRichString(innerOnly).decoded).toBe(true);
+    expect(unescapeRichString(innerOnly).text).toContain('{"task": [...], "ui_action": {...}}');
+
+    // Selecting a JSON key-value line with trailing comma also decodes cleanly
+    const kvLine = `"system_prompt": ${sample},`;
+    expect(looksLikeEscapedString(kvLine)).toBe(true);
+    expect(unescapeRichString(kvLine).text).toContain('### 0. history 使用边界');
+
+    // JSON object file containing multiline prompt fields decodes to structured Markdown
+    const jsonFile = JSON.stringify({ system: '\n### Rule\n- Step 1\n- Step 2', temperature: 0 });
+    const fileRes = decodeTextFileForRender(jsonFile);
+    expect(fileRes.decoded).toBe(true);
+    expect(fileRes.kind).toBe('json-prompts');
+    expect(fileRes.text).toContain('## system');
+    expect(fileRes.text).toContain('### Rule');
+
+    // Lightweight Markdown renderer produces headings, nested lists, inline code, and escapes XSS
+    const html = renderSimpleMarkdownHtml(decoded.text + '\n<script>alert(1)</script>');
+    expect(html).toContain('<h3>0. history 使用边界（最高优先级，违反即错）</h3>');
+    expect(html).toContain('<code>task</code>');
+    expect(html).toContain('<ul><li>history 只用于消歧「联系人/群」<ul><li>播报约束：纯告知不出<code>ask_type</code>。</li></ul></li></ul>');
+    expect(html).not.toContain('<script>');
   });
 });

@@ -1,4 +1,4 @@
-// Accessible modal dialog helper shared across DocsView webviews.
+// Accessible modal dialog helper shared across DocNext webviews.
 // Provides role="dialog", aria-modal, Tab focus trap, mousedown backdrop dismissal,
 // and automatic Escape + focus restoration via overlayStack.
 import { el, t } from './api';

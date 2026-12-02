@@ -573,7 +573,7 @@ export function applyPptxMutations(bytes: Uint8Array, mutations: readonly DocMut
         continue;
       }
       const slideIdx = Math.max(0, Math.min(slidePaths.length - 1, (mut.page ?? 1) - 1));
-      const { authorId, nextIdx } = ensureAuthor(mut.author?.trim() || 'DocsView');
+      const { authorId, nextIdx } = ensureAuthor(mut.author?.trim() || 'DocNext');
       const { cPath, cDoc } = ensureSlideCommentsFile(slideIdx);
 
       // Ensure idx is also strictly greater than any existing idx in this comment file.

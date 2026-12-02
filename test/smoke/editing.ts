@@ -54,7 +54,7 @@ function tabs(uri: vscode.Uri): { text: vscode.Tab[]; custom: vscode.Tab[] } {
   };
 }
 
-/** Opens `uri` with a DocsView editor and waits until its webview has rendered. */
+/** Opens `uri` with a DocNext editor and waits until its webview has rendered. */
 async function open(api: Api, uri: vscode.Uri, viewType: string): Promise<ViewerStatus> {
   const status = new Promise<ViewerStatus>((resolve, reject) => {
     const timer = setTimeout(() => {
@@ -94,23 +94,23 @@ export async function runEditingChecks(api: Api, samples: string, work: string, 
 
   // ------------------------------------------------------------ "More" menu: default editor
 
-  await check(results, 'markdown: set as default editor', 'docsview.markdown', async () => {
+  await check(results, 'markdown: set as default editor', 'docnext.markdown', async () => {
     const uri = vscode.Uri.file(join(samples, 'demo.md'));
     const assoc = () =>
       vscode.workspace.getConfiguration('workbench').get<Record<string, string>>('editorAssociations') ?? {};
     try {
-      await open(api, uri, 'docsview.markdown');
+      await open(api, uri, 'docnext.markdown');
       send(api, uri, { type: 'setDefault', on: true }, 'markdown');
-      await waitFor('*.md associated with DocsView', () => assoc()['*.md'] === 'docsview.markdown');
+      await waitFor('*.md associated with DocNext', () => assoc()['*.md'] === 'docnext.markdown');
       await vscode.commands.executeCommand('workbench.action.closeAllEditors');
       await vscode.commands.executeCommand('vscode.open', uri);
-      await waitFor('plain open uses DocsView', () => {
+      await waitFor('plain open uses DocNext', () => {
         const input = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
-        return input instanceof vscode.TabInputCustom && input.viewType === 'docsview.markdown';
+        return input instanceof vscode.TabInputCustom && input.viewType === 'docnext.markdown';
       });
       send(api, uri, { type: 'setDefault', on: false }, 'markdown');
       await waitFor('association removed', () => assoc()['*.md'] === undefined);
-      return 'on: .md opens in DocsView; off: association removed';
+      return 'on: .md opens in DocNext; off: association removed';
     } finally {
       const rest = { ...assoc() };
       delete rest['*.md'];
@@ -120,11 +120,11 @@ export async function runEditingChecks(api: Api, samples: string, work: string, 
 
   // ------------------------------------------------------------ Markdown: edit a block in place
 
-  await check(results, 'markdown: edit a block in the preview', 'docsview.markdown', async () => {
+  await check(results, 'markdown: edit a block in the preview', 'docnext.markdown', async () => {
     const path = join(work, 'edit.md');
     copyFileSync(join(samples, 'demo.md'), path);
     const uri = vscode.Uri.file(path);
-    await open(api, uri, 'docsview.markdown');
+    await open(api, uri, 'docnext.markdown');
     const doc = await vscode.workspace.openTextDocument(uri);
     const lines = doc.getText().split('\n');
     const at = lines.indexOf('## 任务列表');
@@ -149,12 +149,12 @@ export async function runEditingChecks(api: Api, samples: string, work: string, 
 
   // ------------------------------------------------------------ preview / split / source
 
-  await check(results, 'markdown: split, preview, source buttons', 'docsview.markdown', async () => {
+  await check(results, 'markdown: split, preview, source buttons', 'docnext.markdown', async () => {
     const uri = vscode.Uri.file(join(samples, 'demo.md'));
-    const config = vscode.workspace.getConfiguration('docsview');
+    const config = vscode.workspace.getConfiguration('docnext');
     try {
       await config.update('markdown.splitPosition', 'sourceLeft', vscode.ConfigurationTarget.Global);
-      await open(api, uri, 'docsview.markdown');
+      await open(api, uri, 'docnext.markdown');
 
       // Default splitPosition ('sourceLeft'): clicking Split inside preview puts Source left, Preview right.
       send(api, uri, { type: 'showSource', beside: true }, 'markdown');
@@ -188,11 +188,11 @@ export async function runEditingChecks(api: Api, samples: string, work: string, 
         const active = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
         return active instanceof vscode.TabInputCustom && active.uri.toString() === uri.toString();
       };
-      await vscode.commands.executeCommand('docsview.showPreview');
+      await vscode.commands.executeCommand('docnext.showPreview');
       await waitFor('"open preview" switches back to the preview', previewActive);
 
       await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(uri));
-      await vscode.commands.executeCommand('docsview.showPreviewToSide');
+      await vscode.commands.executeCommand('docnext.showPreviewToSide');
       await waitFor('"open preview to the side" honours previewLeft', () => {
         const { text, custom } = tabs(uri);
         return (
@@ -208,9 +208,9 @@ export async function runEditingChecks(api: Api, samples: string, work: string, 
     }
   });
 
-  await check(results, 'csv: text button', 'docsview.csv', async () => {
+  await check(results, 'csv: text button', 'docnext.csv', async () => {
     const uri = vscode.Uri.file(join(samples, 'people.csv'));
-    await open(api, uri, 'docsview.csv');
+    await open(api, uri, 'docnext.csv');
     send(api, uri, { type: 'showSource', beside: false }, 'sheet');
     await waitFor('csv text editor active', () => {
       const active = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
@@ -221,11 +221,11 @@ export async function runEditingChecks(api: Api, samples: string, work: string, 
 
   // ------------------------------------------------------------ CSV edit / undo / save / reopen
 
-  await check(results, 'csv: edit, undo, insert row, save, reopen', 'docsview.csv', async () => {
+  await check(results, 'csv: edit, undo, insert row, save, reopen', 'docnext.csv', async () => {
     const path = join(work, 'people.csv');
     copyFileSync(join(samples, 'people.csv'), path);
     const uri = vscode.Uri.file(path);
-    await open(api, uri, 'docsview.csv');
+    await open(api, uri, 'docnext.csv');
     const doc = await vscode.workspace.openTextDocument(uri);
     const original = doc.getText();
 
@@ -260,7 +260,7 @@ export async function runEditingChecks(api: Api, samples: string, work: string, 
     }
 
     await vscode.commands.executeCommand('workbench.action.closeAllEditors');
-    const reopened = await open(api, uri, 'docsview.csv');
+    const reopened = await open(api, uri, 'docnext.csv');
     if (!reopened.ok || !/: 8x6$/.test(reopened.detail ?? '')) {
       throw new Error(`reopened sheet: ${reopened.detail}`);
     }
@@ -269,11 +269,11 @@ export async function runEditingChecks(api: Api, samples: string, work: string, 
 
   // ------------------------------------------------------------ xlsx edit / undo / save / reopen
 
-  await check(results, 'xlsx: edit, undo, save, reopen', 'docsview.excel', async () => {
+  await check(results, 'xlsx: edit, undo, save, reopen', 'docnext.excel', async () => {
     const path = join(work, 'report.xlsx');
     copyFileSync(join(samples, 'report.xlsx'), path);
     const uri = vscode.Uri.file(path);
-    await open(api, uri, 'docsview.excel');
+    await open(api, uri, 'docnext.excel');
     const dirty = () => tabs(uri).custom[0]?.isDirty === true;
 
     send(api, uri, { type: 'edit', index: 0, changes: [{ r: 2, c: 2, text: '99' }] }, 'sheet');
@@ -329,7 +329,7 @@ export async function runEditingChecks(api: Api, samples: string, work: string, 
     }
 
     await vscode.commands.executeCommand('workbench.action.closeAllEditors');
-    const reopened = await open(api, uri, 'docsview.excel');
+    const reopened = await open(api, uri, 'docnext.excel');
     if (!reopened.ok) {
       throw new Error(`reopen: ${reopened.detail}`);
     }
@@ -338,11 +338,11 @@ export async function runEditingChecks(api: Api, samples: string, work: string, 
 
   // ------------------------------------------------------------ docx: comment, paragraph edit, undo, save, history
 
-  await check(results, 'docx: comment, edit paragraph, undo, save, reopen', 'docsview.word', async () => {
+  await check(results, 'docx: comment, edit paragraph, undo, save, reopen', 'docnext.word', async () => {
     const path = join(work, 'letter.docx');
     copyFileSync(join(samples, 'letter.docx'), path);
     const uri = vscode.Uri.file(path);
-    await open(api, uri, 'docsview.word');
+    await open(api, uri, 'docnext.word');
     const dirty = () => tabs(uri).custom[0]?.isDirty === true;
 
     send(api, uri, { type: 'docMutate', mutation: { kind: 'addComment', pIndex: 0, text: '封面批注测试' } }, 'docx');
@@ -370,7 +370,7 @@ export async function runEditingChecks(api: Api, samples: string, work: string, 
       throw new Error(`expected 1 docx history version, got ${versions.length}`);
     }
     await vscode.commands.executeCommand('workbench.action.closeAllEditors');
-    const reopened = await open(api, uri, 'docsview.word');
+    const reopened = await open(api, uri, 'docnext.word');
     if (!reopened.ok) {
       throw new Error(`reopen docx: ${reopened.detail}`);
     }
@@ -379,11 +379,11 @@ export async function runEditingChecks(api: Api, samples: string, work: string, 
 
   // ------------------------------------------------------------ pdf: box annotation, undo, save, history
 
-  await check(results, 'pdf: box annotation, undo, save, reopen', 'docsview.pdf', async () => {
+  await check(results, 'pdf: box annotation, undo, save, reopen', 'docnext.pdf', async () => {
     const path = join(work, 'paper.pdf');
     copyFileSync(join(samples, 'paper.pdf'), path);
     const uri = vscode.Uri.file(path);
-    await open(api, uri, 'docsview.pdf');
+    await open(api, uri, 'docnext.pdf');
     const dirty = () => tabs(uri).custom[0]?.isDirty === true;
 
     send(
@@ -408,7 +408,7 @@ export async function runEditingChecks(api: Api, samples: string, work: string, 
       throw new Error(`expected 1 pdf history version, got ${versions.length}`);
     }
     await vscode.commands.executeCommand('workbench.action.closeAllEditors');
-    const reopened = await open(api, uri, 'docsview.pdf');
+    const reopened = await open(api, uri, 'docnext.pdf');
     if (!reopened.ok) {
       throw new Error(`reopen pdf: ${reopened.detail}`);
     }
@@ -417,11 +417,11 @@ export async function runEditingChecks(api: Api, samples: string, work: string, 
 
   // ------------------------------------------------------------ image: crop in place, undo, redo, save & history
 
-  await check(results, 'image: crop SVG in place, undo, redo, save, reopen', 'docsview.image', async () => {
+  await check(results, 'image: crop SVG in place, undo, redo, save, reopen', 'docnext.image', async () => {
     const path = join(work, 'logo.svg');
     copyFileSync(join(samples, 'assets/logo.svg'), path);
     const uri = vscode.Uri.file(path);
-    await open(api, uri, 'docsview.image');
+    await open(api, uri, 'docnext.image');
     const dirty = () => tabs(uri).custom[0]?.isDirty === true;
 
     const croppedSvg = Buffer.from(
@@ -442,7 +442,7 @@ export async function runEditingChecks(api: Api, samples: string, work: string, 
       throw new Error(`expected 1 image history version, got ${versions.length}`);
     }
     await vscode.commands.executeCommand('workbench.action.closeAllEditors');
-    const reopened = await open(api, uri, 'docsview.image');
+    const reopened = await open(api, uri, 'docnext.image');
     if (!reopened.ok || reopened.detail !== '110x32') {
       throw new Error(`reopen cropped image: ${reopened.detail}`);
     }

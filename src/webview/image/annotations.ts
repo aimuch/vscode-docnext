@@ -243,7 +243,7 @@ export function exportLabelMe(boxes: readonly BBox[], fileName: string, imgW: nu
   );
 }
 
-/** Auto-detects YOLO `.txt`, COCO `.json`, LabelMe `.json`, or DocsView BBox array JSON. */
+/** Auto-detects YOLO `.txt`, COCO `.json`, LabelMe `.json`, or DocNext BBox array JSON. */
 export function parseAnnotationContent(
   content: string,
   imgW: number,

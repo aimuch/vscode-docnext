@@ -340,7 +340,7 @@ export async function applyPdfMutations(bytes: Uint8Array, mutations: readonly D
         Rect: pdfRect,
         Contents: PDFHexString.fromText(mut.text),
         ...(mut.quote ? { Subj: PDFHexString.fromText(mut.quote) } : {}),
-        T: PDFHexString.fromText(mut.author?.trim() || 'DocsView'),
+        T: PDFHexString.fromText(mut.author?.trim() || 'DocNext'),
         NM: PDFHexString.fromText(id),
         M: PDFString.fromDate(now),
         CreationDate: PDFString.fromDate(now),

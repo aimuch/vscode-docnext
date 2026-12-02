@@ -135,7 +135,7 @@ export interface NoticeBanner {
 
 /**
  * Dismissible informational banner (`.dv-notice`): clicking `×` hides it for the current
- * document; clicking "Don't show again" turns off `docsview.showNotices` globally.
+ * document; clicking "Don't show again" turns off `docnext.showNotices` globally.
  */
 export function noticeBanner(initialInfo = ''): NoticeBanner {
   let infoText = initialInfo;
