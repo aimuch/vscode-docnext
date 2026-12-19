@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { decodeTextFileForRender } from '../../common/escapedString';
 import type { HostMessage, WebviewMessage } from '../../common/protocol';
+import { DIAGRAM_FILES_GLOB } from '../diagram/provider';
 import { setPendingOfficePage } from '../office/provider';
 import { configureWebview, debounce, handleCommonMessage, parentUri, onWebviewMessage, t } from '../webviewHtml';
 import type { MarkdownRenderer } from './renderer';
@@ -64,6 +65,12 @@ export class MarkdownPreviewProvider implements vscode.CustomTextEditorProvider 
       new vscode.RelativePattern(parentUri(document.uri), baseName),
     );
 
+    // Diagram files the document shows (`![](flow.drawio)`) or PlantUML blocks include.
+    const diagramWatcher = vscode.workspace.createFileSystemWatcher(
+      new vscode.RelativePattern(vscode.workspace.getWorkspaceFolder(document.uri) ?? parentUri(document.uri), DIAGRAM_FILES_GLOB),
+    );
+    const refreshDiagrams = debounce(() => post({ type: 'diagramFiles' }), 150);
+
     // Each side ignores scroll events for a moment after it was scrolled programmatically,
     // otherwise the two views chase each other.
     let ignoreEditorScrollUntil = 0;
@@ -80,6 +87,9 @@ export class MarkdownPreviewProvider implements vscode.CustomTextEditorProvider 
       watcher,
       watcher.onDidChange(scheduleDiskUpdate),
       watcher.onDidCreate(scheduleDiskUpdate),
+      diagramWatcher,
+      diagramWatcher.onDidChange(refreshDiagrams),
+      diagramWatcher.onDidCreate(refreshDiagrams),
       vscode.workspace.onDidChangeTextDocument((e) => {
         if (e.document.uri.toString() === key && e.contentChanges.length) {
           scheduleUpdate();

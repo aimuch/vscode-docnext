@@ -38,7 +38,7 @@ function decodeEntities(raw: string): string {
 export interface SanitizeHtmlOptions {
   /** Strip `<style>` blocks and `position: fixed` inline declarations (for untrusted EPUB chapters). */
   stripStyles?: boolean;
-  /** Allow raster `data:image/*` on SVG `<image href/xlink:href>` (for EPUB SVG cover wrappers). */
+  /** Allow `data:image/*` on SVG `<image href/xlink:href>` (EPUB SVG covers, pictures inside diagrams). */
   allowSvgImageData?: boolean;
 }
 
@@ -56,7 +56,7 @@ function isUnsafeUrl(tagLower: string, attrName: string, value: string, opts?: S
       (tagLower === 'image' || tagLower.endsWith(':image')) &&
       (attrName === 'href' || attrName === 'xlink:href')
     ) {
-      return !/^data:image\/(?:png|jpe?g|gif|webp|bmp|avif|x-icon)\b/i.test(normalized);
+      return !/^data:image\/(?:png|jpe?g|gif|webp|bmp|avif|x-icon|svg\+xml)\b/i.test(normalized);
     }
     return true;
   }
@@ -186,7 +186,7 @@ export function exportPage(o: ExportPageOptions): string {
     : '';
   const htmlLang = o.lang === 'en' ? 'en' : 'zh-CN';
   const safeCss = o.css.replace(/<\/style/gi, '<\\/style');
-  const safeBody = sanitizeExportHtml(o.body);
+  const safeBody = sanitizeExportHtml(o.body, { allowSvgImageData: true });
   return `<!DOCTYPE html>
 <html lang="${htmlLang}"${o.rtl ? ' dir="rtl"' : ''}>
 <head>
@@ -205,7 +205,8 @@ body { background: var(--md-bg); }
 @media print {
   body, .md-scroll { background: #fff; }
   .markdown-body { max-width: none; padding: 0; }
-  .markdown-body pre, .markdown-body table, .markdown-body .mermaid, .markdown-body img { break-inside: avoid; }
+  .markdown-body pre, .markdown-body table, .markdown-body .md-diagram, .markdown-body img { break-inside: avoid; }
+  .markdown-body .md-diagram > svg { min-width: 0 !important; }
   .markdown-body h1, .markdown-body h2, .markdown-body h3 { break-after: avoid; }
 }
 </style>

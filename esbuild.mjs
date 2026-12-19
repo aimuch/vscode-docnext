@@ -66,7 +66,7 @@ const hostChunks = [...lazyHostMap.entries()].map(([entry, outRel]) => ({
   external: ['vscode'],
 }));
 
-const viewers = ['markdown', 'sheet', 'docx', 'pdf', 'pptx', 'text', 'image', 'epub', 'archive', 'media'];
+const viewers = ['markdown', 'sheet', 'docx', 'pdf', 'pptx', 'text', 'image', 'epub', 'archive', 'media', 'diagram'];
 
 const webview = {
   ...common,
@@ -123,6 +123,11 @@ function copyPdfAssets() {
   }
 }
 
+/** Scripts and fonts the diagram engines load at runtime, kept as their own files. */
+function copyVendorAssets() {
+  cpSync(join(root, 'vendor'), join(root, 'dist/webview/vendor'), { recursive: true });
+}
+
 async function main() {
   if (!watch) {
     rmSync(join(root, 'dist'), { recursive: true, force: true });
@@ -131,10 +136,12 @@ async function main() {
   if (watch) {
     const contexts = await Promise.all(configs.map((c) => esbuild.context(c)));
     copyPdfAssets();
+    copyVendorAssets();
     await Promise.all(contexts.map((c) => c.watch()));
   } else {
     await Promise.all(configs.map((c) => esbuild.build(c)));
     copyPdfAssets();
+    copyVendorAssets();
   }
 }
 

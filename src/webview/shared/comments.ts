@@ -7,6 +7,7 @@ import { el, post, t } from './api';
 import { icons } from './icons';
 import { overlayStack } from './overlayStack';
 import { iconButton } from './ui';
+import { emptyState } from './empty';
 
 function formatShortDate(raw: string | undefined): string {
   if (!raw) {
@@ -126,7 +127,15 @@ export class CommentsPanel {
       this.aiDigestBtn.disabled = this.items.length === 0;
     }
     if (!this.items.length) {
-      this.listEl.replaceChildren(el('div', { class: 'dv-ol-empty', text: t('noComments') }));
+      const toggle = this.opts.onToggleAddMode;
+      this.listEl.replaceChildren(
+        emptyState({
+          icon: 'commentEmpty',
+          title: t('noCommentsTitle'),
+          description: canEdit && toggle ? t('noComments') : undefined,
+          action: canEdit && toggle ? { label: t('addComment'), icon: 'plus', onClick: () => toggle() } : undefined,
+        }),
+      );
       return;
     }
 
@@ -202,9 +211,9 @@ export class CommentsPanel {
             commit();
           }
         });
-        const editorWrap = el('div', { class: 'dv-cm-edit-wrap' }, [
+        const editorWrap = el('div', { class: 'dv-group' }, [
           area,
-          el('div', { class: 'dv-cm-edit-btns' }, [cancelBtn, saveBtn]),
+          el('div', { class: 'dv-group-foot' }, [el('span', { class: 'dv-spacer' }), cancelBtn, saveBtn]),
         ]);
         editorWrap.addEventListener('click', (e) => e.stopPropagation());
         card.append(editorWrap);
@@ -227,6 +236,8 @@ export class CommentsPanel {
     this.listEl.replaceChildren(...cards);
   }
 }
+
+const SUBMIT_KEYS = /Mac|iPhone|iPad/i.test(navigator.platform) ? '⌘↵' : 'Ctrl+Enter';
 
 let activePopoverCleanup: (() => void) | undefined;
 
@@ -297,7 +308,9 @@ function mountFloatingDialog(opts: {
     }
   });
 
-  pop.append(head, area, el('div', { class: 'dv-cm-edit-btns' }, [cancelBtn, saveBtn]));
+  const hint = el('span', { class: 'dv-group-hint' }, [el('kbd', { class: 'dv-kbd', text: SUBMIT_KEYS })]);
+  const foot = el('div', { class: 'dv-group-foot' }, [hint, el('span', { class: 'dv-spacer' }), cancelBtn, saveBtn]);
+  pop.append(head, el('div', { class: 'dv-group' }, [area, foot]));
   document.body.append(pop);
 
   const measured = pop.getBoundingClientRect();

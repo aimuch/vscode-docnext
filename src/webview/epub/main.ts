@@ -2,6 +2,7 @@
 // reading, full-text search across chapters, theme palettes (Editor / GitHub / Paper / Academic),
 // and keyboard navigation.
 import '../shared/base.css';
+import '../shared/overlays.css';
 import '../markdown/markdown.css';
 import './epub.css';
 import type { EpubBookData } from '../../common/protocol';

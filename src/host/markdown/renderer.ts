@@ -3,6 +3,7 @@ import katexPlugin from '@vscode/markdown-it-katex';
 import hljs from 'highlight.js/lib/common';
 import MarkdownIt, { type MarkdownIt as MarkdownItInstance } from 'markdown-it';
 import footnote from 'markdown-it-footnote';
+import { diagramKindForFence } from '../../common/diagrams';
 import type { TocEntry } from '../../common/protocol';
 
 export interface RenderResult {
@@ -137,15 +138,16 @@ export class MarkdownRenderer {
     const katex = (katexPlugin as unknown as { default?: unknown }).default ?? katexPlugin;
     md.use(katex as never, { throwOnError: false });
 
-    // Fenced code: highlight.js for known languages, a placeholder div for Mermaid
+    // Fenced code: highlight.js for known languages, a placeholder div for diagrams
     // (rendered in the webview, where a DOM is available).
     md.renderer.rules.fence = (tokens, idx) => {
       const token = tokens[idx];
       const lang = token.info.trim().split(/\s+/)[0] ?? '';
       const line = token.map ? ` data-line="${token.map[0]}" data-line-end="${token.map[1]}"` : '';
-      if (lang.toLowerCase() === 'mermaid') {
+      const diagram = diagramKindForFence(lang);
+      if (diagram) {
         const src = escapeHtml(token.content);
-        return `<div class="mermaid"${line} data-src="${src}"><pre>${src}</pre></div>\n`;
+        return `<div class="md-diagram" data-kind="${diagram}"${line} data-src="${src}"><pre>${src}</pre></div>\n`;
       }
       let code: string | undefined;
       if (lang && hljs.getLanguage(lang)) {

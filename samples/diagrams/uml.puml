@@ -1,0 +1,36 @@
+@startuml 登录时序
+!include common.iuml
+actor 用户
+participant "Web 前端" as Web
+database MySQL
+用户 -> Web : 提交表单
+activate Web
+Web -> MySQL : SELECT user
+MySQL --> Web : row
+Web --> 用户 : 登录成功
+deactivate Web
+@enduml
+
+@startuml 类图
+interface Shape {
+  +area(): double
+}
+class Circle {
+  -radius: double
+}
+class Square {
+  -side: double
+}
+Shape <|.. Circle
+Shape <|.. Square
+Circle "1" o-- "*" Point
+@enduml
+
+@startmindmap
+* DocNext
+** 表格
+** 文档
+** 图表
+*** draw.io
+*** PlantUML
+@endmindmap

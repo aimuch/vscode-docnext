@@ -5,6 +5,7 @@
 // - Interactive Image Cropping (with aspect ratios, 8 handles, in-place Undo/Save & Save-As)
 // - Format Conversion (PNG / JPG / WebP / BMP / ICO)
 import '../shared/base.css';
+import '../shared/overlays.css';
 import './image.css';
 import type { AnnotationExportFormat, ImageExportFormat, LoupePosition } from '../../common/protocol';
 import { createAiAssistant } from '../shared/aiAssistant';
@@ -78,6 +79,7 @@ let rawFileBytes: Uint8Array | undefined;
 let fileByteLength = 0;
 let siblingIndex: number | undefined;
 let siblingCount: number | undefined;
+let hasDiagram = false;
 let imageMetaEntries: ImageMetaEntry[] = [];
 let imgLoadGen = 0;
 let pendingAnnotations: { content: string; classesText?: string; auto?: boolean } | undefined;
@@ -1442,6 +1444,13 @@ const topBar = customToolbar({
   documentActions: [
     { id: 'ai', slotId: 'ai', label: t('aiAssistant'), icon: 'sparkle', onClick: () => ai.open() },
     openExternalMenuItem(),
+    {
+      id: 'imageAsDiagram',
+      label: t('imageAsDiagram'),
+      icon: 'chart',
+      visible: () => hasDiagram,
+      onClick: () => post({ type: 'imageView', as: 'diagram' }),
+    },
     { id: 'imgCopy', label: t('imgCopyClipboard'), icon: 'copy', onClick: () => void copyImageToClipboard() },
     { id: 'imgCompare', label: t('imgCompare'), icon: 'compare', onClick: () => post({ type: 'pickCompareImage' }) },
     {
@@ -2680,6 +2689,7 @@ onMessage((message) => {
     fileByteLength = message.byteLength ?? message.bytes.byteLength;
     siblingIndex = message.siblingIndex;
     siblingCount = message.siblingCount;
+    hasDiagram = Boolean(message.hasDiagram);
     void loadImage(message.name, message.bytes);
   } else if (message.type === 'compareImage') {
     void activateCompareImage(message.name, message.bytes).catch((err) => notice.flash(errorText(err), 3500));

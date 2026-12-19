@@ -9,11 +9,12 @@ import {
 } from 'pdfjs-dist/web/pdf_viewer.mjs';
 import 'pdfjs-dist/web/pdf_viewer.css';
 import '../shared/base.css';
+import '../shared/overlays.css';
 import './pdf.css';
 import type { DocComment } from '../../common/protocol';
 import { InteractionModeMachine } from '../../common/stateMachine';
 import { createAiAssistant } from '../shared/aiAssistant';
-import { app, config, el, errorText, onMessage, post, t, toArrayBuffer } from '../shared/api';
+import { app, config, el, errorText, onMessage, post, t, toArrayBuffer, showStatus } from '../shared/api';
 import {
   attachSurfaceAnnotator,
   closeFloatingEditors,
@@ -49,7 +50,8 @@ const stage = el('div', { class: 'pdf-stage' });
 const container = el('div', { class: 'pdf-container' });
 const viewerEl = el('div', { class: 'pdfViewer dv-page-invert' });
 container.append(viewerEl);
-const status = el('div', { class: 'dv-status', text: t('loading') });
+const status = el('div', { class: 'dv-status-host' });
+showStatus(status, t('loading'));
 stage.append(container, status);
 
 const sidebar = new Sidebar(t('nav'), [
@@ -809,8 +811,7 @@ async function load(bytes: Uint8Array, initialPage?: number) {
       return;
     }
     status.hidden = false;
-    status.classList.add('dv-error');
-    status.textContent = t('loadFailed', errorText(err));
+    showStatus(status, t('loadFailed', errorText(err)), true);
     post({ type: 'status', ok: false, detail: errorText(err) });
   }
 }
@@ -1354,8 +1355,7 @@ onMessage((message) => {
     syncCommentsUi();
   } else if (message.type === 'error') {
     status.hidden = false;
-    status.classList.add('dv-error');
-    status.textContent = message.message;
+    showStatus(status, message.message, true);
   }
 });
 

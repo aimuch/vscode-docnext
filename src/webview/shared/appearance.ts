@@ -5,6 +5,8 @@ import type { StringKey } from '../../common/strings';
 import { config, el, onMessage, post, t } from './api';
 import { icons } from './icons';
 import { overlayStack } from './overlayStack';
+import type { PaletteCommand } from './palette';
+import { slidingThumb } from './thumb';
 
 let current: Appearance = { ...config.appearance };
 const listeners = new Set<(a: Appearance) => void>();
@@ -63,10 +65,60 @@ function apply(): void {
   updateControls();
 }
 
+/** Where the user last pressed: a light/dark change spreads from there. */
+let lastPress = { x: window.innerWidth / 2, y: 0 };
+window.addEventListener('pointerdown', (e) => (lastPress = { x: e.clientX, y: e.clientY }), true);
+
+type ViewTransitionDocument = Document & {
+  startViewTransition?: (update: () => void) => { ready: Promise<void>; finished: Promise<void> };
+};
+
+/**
+ * Runs a colour change as a view transition: light/dark opens as a circle from the pressed
+ * control (after Magic UI's theme toggler), a reading theme cross-fades.
+ */
+function withTransition(update: () => void, circle: boolean): void {
+  const doc = document as ViewTransitionDocument;
+  if (!doc.startViewTransition || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    update();
+    return;
+  }
+  const root = document.documentElement;
+  root.classList.toggle('dv-vt-circle', circle);
+  const transition = doc.startViewTransition(update);
+  const { x, y } = lastPress;
+  // Percentages: pixel values land in the wrong place on fractional display scales in Chromium.
+  const { innerWidth: w, innerHeight: h } = window;
+  const at = `${(x / w) * 100}% ${(y / h) * 100}%`;
+  const radius = Math.hypot(Math.max(x, w - x), Math.max(y, h - y));
+  const size = (radius / (Math.hypot(w, h) / Math.SQRT2)) * 100;
+  transition.ready
+    .then(() => {
+      if (circle) {
+        root.animate(
+          { clipPath: [`circle(0% at ${at})`, `circle(${size}% at ${at})`] },
+          { duration: 420, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', pseudoElement: '::view-transition-new(root)' },
+        );
+      }
+    })
+    // A newer change skips this one; its final state is applied either way.
+    .catch(() => undefined);
+  transition.finished.catch(() => undefined);
+}
+
 export function updateAppearance(patch: Partial<Appearance>): void {
+  const before = { dark: effectiveDark(), theme: current.theme };
   current = { ...current, ...patch };
-  apply();
-  listeners.forEach((l) => l(current));
+  const update = () => {
+    apply();
+    listeners.forEach((l) => l(current));
+  };
+  const flipsScheme = before.dark !== effectiveDark();
+  if (flipsScheme || before.theme !== current.theme) {
+    withTransition(update, flipsScheme);
+  } else {
+    update();
+  }
   post({ type: 'setAppearance', patch });
 }
 
@@ -121,7 +173,21 @@ function group(label: string, buttons: HTMLButtonElement[], wide = false): HTMLE
   const node = el('div', { class: wide ? 'dv-seg dv-seg-wide' : 'dv-seg' }, buttons);
   node.setAttribute('role', 'group');
   node.setAttribute('aria-label', label);
+  slidingThumb(node, 'dv-seg-thumb');
   return node;
+}
+
+/** Reading themes for the quick actions palette. */
+export function themeCommands(): PaletteCommand[] {
+  return THEMES.map((theme) => ({
+    id: `theme:${theme.id}`,
+    label: t('themeLabel', t(theme.name)),
+    group: t('slotTheme'),
+    icon: icons.palette,
+    keywords: theme.id,
+    checked: current.theme === theme.id,
+    run: () => updateAppearance({ theme: theme.id }),
+  }));
 }
 
 function themeSwatch(theme: (typeof THEMES)[number]): HTMLElement {

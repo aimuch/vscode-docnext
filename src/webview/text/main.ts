@@ -1,6 +1,7 @@
 // Plain-text fallback viewer, used for legacy .doc files (with full-text search, AI Assistant & status bar).
 import { countDocumentWords } from '../../common/textStats';
 import '../shared/base.css';
+import '../shared/overlays.css';
 import './text.css';
 import { createAiAssistant } from '../shared/aiAssistant';
 import { app, el, onMessage, post, showStatus, t } from '../shared/api';

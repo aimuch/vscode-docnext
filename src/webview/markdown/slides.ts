@@ -62,7 +62,7 @@ export class MarkdownSlideDeck {
         (e.target as HTMLElement | null)?.closest(
           'input, textarea, select, button, [role="menu"], [role="dialog"], .dv-st-drawer',
         ) ||
-        document.querySelector('.md-lightbox:not([hidden])')
+        document.querySelector('.dv-lightbox:not([hidden])')
       ) {
         return;
       }
@@ -233,7 +233,7 @@ export class MarkdownSlideDeck {
     this.cardEl.dir = this.article.dir;
     const clones = this.slides[this.index].map((node) => {
       const c = node.cloneNode(true) as HTMLElement;
-      c.querySelectorAll('.md-copy, .md-mermaid-expand').forEach((n) => n.remove());
+      c.querySelectorAll('.md-copy, .md-diagram-expand').forEach((n) => n.remove());
       return c;
     });
     this.cardEl.replaceChildren(...clones);

@@ -3,6 +3,7 @@ import morphdom from 'morphdom';
 import type { TocEntry } from '../../common/protocol';
 import { countDocumentWords } from '../../common/textStats';
 import '../shared/base.css';
+import '../shared/overlays.css';
 import './markdown.css';
 import { createAiAssistant } from '../shared/aiAssistant';
 import { app, el, errorText, isDark, onMessage, onThemeChange, post, t } from '../shared/api';
@@ -16,7 +17,7 @@ import { createFindWidget } from '../shared/find';
 import { customToolbar, iconButton, moreMenu, segmented, toggleButton } from '../shared/ui';
 import { createZoom } from '../shared/zoom';
 import { PreviewFind } from './find';
-import { decorateMermaidDiagrams, openMermaidLightbox } from './lightbox';
+import { adoptDiagramImages, decorateDiagrams, keepDrawnDiagram, openDiagram, renderDiagrams, staleDiagramFiles } from './diagrams';
 import { MarkdownSlideDeck } from './slides';
 import { attachTableHighlight } from './tableHighlight';
 
@@ -235,7 +236,7 @@ function setRtl(on: boolean) {
 
 function exportAs(format: 'html' | 'pdf') {
   const copy = article.cloneNode(true) as HTMLElement;
-  copy.querySelectorAll('.md-copy, .md-edit, .md-mermaid-expand').forEach((n) => n.remove());
+  copy.querySelectorAll('.md-copy, .md-edit, .md-diagram-expand').forEach((n) => n.remove());
   copy.querySelectorAll<HTMLInputElement>('li.task-list-item input[type="checkbox"]').forEach((c) => {
     c.disabled = true;
   });
@@ -582,7 +583,7 @@ window.addEventListener('paste', (e) => {
   });
 });
 
-// Floating "Inspect in DocNext Image" pill on hovered local images + Mermaid click-to-zoom
+// Floating "Inspect in DocNext Image" pill on hovered local images + diagram click-to-zoom
 let hoveredImgSrc = '';
 const inspectImgBtn = el('button', { class: 'md-img-inspect-pill', title: t('mdInspectImage') });
 inspectImgBtn.type = 'button';
@@ -624,13 +625,10 @@ article.addEventListener('click', (e) => {
     return;
   }
   const target = e.target as Element | null;
-  if (target?.closest('.md-mermaid-expand')) {
-    return;
-  }
-  const mermaidBox = target?.closest<HTMLElement>('.mermaid:not(.mermaid-error)');
-  if (mermaidBox?.querySelector('svg')) {
+  // Links inside a diagram stay links; anywhere else a click opens the fullscreen viewer.
+  const box = target?.closest<HTMLElement>('.md-diagram');
+  if (box && !target?.closest('a[href]') && openDiagram(box)) {
     e.preventDefault();
-    openMermaidLightbox(mermaidBox);
   }
 });
 
@@ -692,19 +690,10 @@ function render(html: string, toc: TocEntry[]) {
   next.style.cssText = article.style.cssText;
   next.dir = article.dir;
   next.innerHTML = html;
+  adoptDiagramImages(next);
   morphdom(article, next, {
     onBeforeElUpdated(from, to) {
-      // Keep an already rendered diagram when its source did not change.
-      if (
-        from.classList.contains('mermaid') &&
-        to.classList.contains('mermaid') &&
-        from.dataset.src === to.dataset.src &&
-        from.dataset.rendered
-      ) {
-        const line = to.getAttribute('data-line');
-        if (line !== null) {
-          from.setAttribute('data-line', line);
-        }
+      if (keepDrawnDiagram(from, to)) {
         return false;
       }
       return !from.isEqualNode(to);
@@ -714,17 +703,17 @@ function render(html: string, toc: TocEntry[]) {
   renderToc(toc);
   updateDocStats();
   addCopyButtons();
-  decorateMermaidDiagrams(article);
+  decorateDiagrams(article);
   article.querySelectorAll<HTMLInputElement>('li.task-list-item input[type="checkbox"]').forEach((box) => {
     box.disabled = false;
   });
   find.refresh();
   findWidget.refreshCount();
   invalidateLineIndex();
-  void Promise.all([renderMermaid(), imagesSettled()]).then(
+  void Promise.all([drawDiagrams(), imagesSettled()]).then(
     () => {
-      const failed = article.querySelectorAll('.mermaid-error').length;
-      const diagrams = article.querySelectorAll('.mermaid svg').length;
+      const failed = article.querySelectorAll('.md-diagram-error').length;
+      const diagrams = article.querySelectorAll('.md-diagram > svg').length;
       const images = [...article.querySelectorAll('img')];
       const loaded = images.filter((img) => img.complete && img.naturalWidth > 0).length;
       mdInitialRendered = true;
@@ -772,7 +761,7 @@ function renderToc(toc: TocEntry[]) {
 /** Copy buttons on code blocks (re-added after every update, since morphdom strips them). */
 function addCopyButtons() {
   for (const pre of article.querySelectorAll<HTMLElement>('pre:not(.md-frontmatter)')) {
-    if (pre.closest('.mermaid') || pre.querySelector('.md-copy')) {
+    if (pre.closest('.md-diagram') || pre.querySelector('.md-copy')) {
       continue;
     }
     const button = el('button', { class: 'md-copy', text: t('copy') });
@@ -788,47 +777,13 @@ function addCopyButtons() {
   }
 }
 
-// ---------------------------------------------------------------- mermaid
+// ---------------------------------------------------------------- diagrams
 
-type Mermaid = (typeof import('mermaid'))['default'];
-let mermaidLoader: Promise<Mermaid> | undefined;
-let mermaidSeq = 0;
-
-async function renderMermaid(force = false) {
-  const nodes = [...article.querySelectorAll<HTMLElement>('.mermaid')];
-  const theme = isDark() ? 'dark' : 'default';
-  const pending = nodes.filter((n) => force || n.dataset.rendered !== theme);
-  if (!pending.length) {
-    return;
-  }
-  // Mermaid is several MB; only load it for documents that contain a diagram.
-  mermaidLoader ??= import('mermaid').then((m) => m.default);
-  const mermaid = await mermaidLoader;
-  mermaid.initialize({ startOnLoad: false, theme, securityLevel: 'strict' });
-  for (const node of pending) {
-    const src = node.dataset.src ?? '';
-    const id = `dv-mermaid-${++mermaidSeq}`;
-    try {
-      const { svg } = await mermaid.render(id, src);
-      node.innerHTML = svg;
-      node.classList.remove('mermaid-error');
-    } catch (err) {
-      // Mermaid leaves its temporary measuring nodes in <body> when rendering throws.
-      document.getElementById(id)?.remove();
-      document.getElementById(`d${id}`)?.remove();
-      node.replaceChildren(
-        el('div', { class: 'mermaid-error-title', text: t('mermaidError') }),
-        el('pre', { text: errorText(err) }),
-      );
-      node.classList.add('mermaid-error');
-    }
-    node.dataset.rendered = theme;
-    decorateMermaidDiagrams(article);
-    invalidateLineIndex();
-  }
+function drawDiagrams(): Promise<void> {
+  return renderDiagrams(article, invalidateLineIndex);
 }
 
-onThemeChange(() => void renderMermaid());
+onThemeChange(() => void drawDiagrams());
 
 // ---------------------------------------------------------------- scroll sync
 
@@ -975,6 +930,9 @@ onMessage((message) => {
     scrollToLine(message.line);
   } else if (message.type === 'viewState') {
     view.set(message.split ? 'split' : 'preview');
+  } else if (message.type === 'diagramFiles') {
+    staleDiagramFiles(article);
+    void drawDiagrams();
   }
 });
 

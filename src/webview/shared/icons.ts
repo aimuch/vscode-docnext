@@ -2,7 +2,27 @@
 const svg = (body: string) =>
   `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 
+const lucide = (body: string) => svg(`<g transform="scale(.6667)" stroke-width="2.1">${body}</g>`);
+
 export const icons = {
+  /* Lucide (ISC), scaled from its 24px grid. */
+  commentEmpty: lucide('<path d="M14 3h2" /><path d="M16 19h-2" /><path d="M2 12v-2" /><path d="M2 16v5.286a.71.71 0 0 0 1.212.502l1.149-1.149" /><path d="M20 19a2 2 0 0 0 2-2v-1" /><path d="M22 10v2" /><path d="M22 6V5a2 2 0 0 0-2-2" /><path d="M4 3a2 2 0 0 0-2 2v1" /><path d="M8 19h2" /><path d="M8 3h2" />'),
+  outline: lucide('<path d="M8 5h13" /><path d="M13 12h8" /><path d="M13 19h8" /><path d="M3 10a2 2 0 0 0 2 2h3" /><path d="M3 5v12a2 2 0 0 0 2 2h3" />'),
+  searchX: lucide('<path d="m13.5 8.5-5 5" /><path d="m8.5 8.5 5 5" /><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />'),
+  eraser: lucide('<path d="M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 1 0 2.828L12.834 21" /><path d="m5.082 11.09 8.828 8.828" />'),
+  braces: lucide('<path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1" /><path d="M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1" />'),
+  none: lucide('<circle cx="12" cy="12" r="10" /><line x1="9" x2="15" y1="15" y2="9" />'),
+  enter: lucide('<path d="M20 4v7a4 4 0 0 1-4 4H4" /><path d="m9 10-5 5 5 5" />'),
+  table: lucide('<path d="M3 9h18" /><path d="M9 3v18" /><rect x="3" y="3" width="18" height="18" rx="2" />'),
+  errorCircle: lucide('<circle cx="12" cy="12" r="10" /><path d="m15 9-6 6" /><path d="m9 9 6 6" />'),
+  rowAbove: lucide('<path d="M5 3h14" /><path d="m18 13-6-6-6 6" /><path d="M12 7v14" />'),
+  rowBelow: lucide('<path d="M12 17V3" /><path d="m6 11 6 6 6-6" /><path d="M19 21H5" />'),
+  colLeft: lucide('<path d="M3 19V5" /><path d="m13 6-6 6 6 6" /><path d="M7 12h14" />'),
+  colRight: lucide('<path d="M17 12H3" /><path d="m11 18 6-6-6-6" /><path d="M21 5v14" />'),
+  /* Lucide "command" (ISC), scaled from its 24px grid. */
+  command: svg(
+    '<path transform="scale(.6667)" stroke-width="2.1" d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3"/>',
+  ),
   sidebar: svg('<rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M6 3v10"/>'),
   sidebarCollapse: svg('<rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M6 3v10M10.8 6.2L9 8l1.8 1.8"/>'),
   sidebarExpand: svg('<rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M6 3v10M9 6.2L10.8 8 9 9.8"/>'),

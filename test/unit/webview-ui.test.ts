@@ -253,12 +253,13 @@ describe('toolbar controls', () => {
     nb.node.querySelector<HTMLButtonElement>('.dv-notice-close')!.click();
     expect(nb.node.hidden).toBe(true);
 
-    // Transient flash warnings still show up and can be dismissed early.
+    // Transient messages float as toasts: the dismissed banner stays away and nothing moves.
     nb.flash('已锁定编辑', 10000);
-    expect(nb.node.hidden).toBe(false);
-    expect(nb.node.querySelector<HTMLElement>('.dv-notice-mute')?.hidden).toBe(true);
-    nb.node.querySelector<HTMLButtonElement>('.dv-notice-close')!.click();
     expect(nb.node.hidden).toBe(true);
+    const toast = document.querySelector<HTMLElement>('.dv-toast')!;
+    expect(toast.querySelector('.dv-toast-text')?.textContent).toBe('已锁定编辑');
+    toast.querySelector<HTMLButtonElement>('.dv-toast-close')!.click();
+    expect(toast.classList.contains('dv-toast-out')).toBe(true);
 
     // Re-enabling showNotices in settings restores dismissed banners; "不再提示" turns showNotices off globally.
     hostSends({ type: 'appearance', appearance: { ...initial, showNotices: false } });

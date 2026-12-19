@@ -1,5 +1,6 @@
 // Archive (`.zip` / `.tar` / `.tar.gz` / `.tgz` / `.vsix` / `.whl` / `.jar`) explorer & inline file previewer.
 import '../shared/base.css';
+import '../shared/overlays.css';
 import './archive.css';
 import type { ArchiveEntryInfo } from '../../common/protocol';
 import { createAiAssistant } from '../shared/aiAssistant';

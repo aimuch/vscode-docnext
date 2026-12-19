@@ -194,9 +194,14 @@
   white-space: nowrap;
 }
 
+.sheet-tab:not(.dv-active) {
+  color: var(--dv-muted);
+}
+
 .sheet-tab.dv-active {
   font-weight: 600;
-  box-shadow: inset 0 -2px 0 var(--vscode-focusBorder, #0078d4);
+  color: var(--vscode-foreground);
+  background: var(--dv-track);
 }
 
 .sheet-structure {
@@ -384,7 +389,7 @@
 }
 
 .sheet-ctx-menu {
-  width: 200px;
+  width: 236px;
 }
 
 .sheet-sel-stats {
@@ -413,42 +418,216 @@
   color: var(--vscode-textLink-foreground, var(--dv-accent));
 }
 
-.sheet-chart-canvas {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 0;
-  overflow: auto;
+.sheet-chart-stage {
+  position: relative;
+  min-height: 200px;
+  border-radius: 10px;
+  outline: none;
+  --dv-chart-surface: var(--vscode-editorWidget-background, var(--vscode-editor-background));
+}
+
+.sheet-chart-stage:focus-visible {
+  box-shadow: var(--dv-ring);
 }
 
 .sheet-chart-canvas svg {
   display: block;
   width: 100%;
   height: auto;
-  max-width: 660px;
+  max-height: calc(100vh - 230px);
+  font-variant-numeric: tabular-nums;
+}
+
+.ch-enter .ch-bars {
+  animation: ch-grow 0.45s var(--dv-ease-out);
+}
+
+.ch-enter .ch-line {
+  stroke-dasharray: 1;
+  animation: ch-draw 0.6s var(--dv-ease-out);
+}
+
+.ch-slice {
+  transition: opacity 0.16s;
+}
+
+.ch-dim {
+  opacity: 0.35;
+}
+
+.ch-cursor {
+  fill: currentColor;
+  opacity: 0.06;
+  pointer-events: none;
+}
+
+.ch-cursor-line {
+  opacity: 0.3;
+}
+
+@keyframes ch-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes ch-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 
 .sheet-chart-legend {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px 14px;
-  font-size: 11.5px;
-  color: var(--dv-fg);
+  gap: 4px;
+  margin-left: -8px;
 }
 
-.sheet-chart-legend-item {
+.sheet-chart-key {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 7px;
+  height: 26px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 7px;
+  font: inherit;
+  font-size: 12px;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+  transition:
+    background-color 0.14s,
+    opacity 0.14s;
+}
+
+.sheet-chart-key:hover {
+  background: var(--dv-hover);
+}
+
+.sheet-chart-key:focus-visible {
+  outline: none;
+  box-shadow: var(--dv-ring);
+}
+
+.sheet-chart-key[aria-pressed='false'] {
+  opacity: 0.5;
+  text-decoration: line-through;
 }
 
 .sheet-chart-swatch {
+  flex: none;
   width: 10px;
   height: 10px;
-  border-radius: 2px;
+  border-radius: 3px;
+}
+
+.sheet-chart-swatch[data-shape='0'] {
+  border-radius: 50%;
+}
+
+.sheet-chart-swatch[data-shape='1'] {
+  border-radius: 0;
+}
+
+.sheet-chart-swatch[data-shape='2'] {
+  border-radius: 0;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.sheet-chart-swatch[data-shape='3'] {
+  border-radius: 0;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+
+.sheet-chart-key[aria-pressed='false'] .sheet-chart-swatch {
+  filter: grayscale(1);
+}
+
+.sheet-chart-tip {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 132px;
+  padding: 8px 11px;
+  border-radius: 9px;
+  font-size: 12px;
+  background: var(--dv-popup);
+  border: 1px solid var(--vscode-menu-border, var(--dv-border));
+  box-shadow: var(--dv-elevation);
+  pointer-events: none;
+  transition:
+    left 0.14s var(--dv-ease-out),
+    top 0.14s var(--dv-ease-out);
+}
+
+.sheet-chart-tip-title {
+  font-weight: 600;
+}
+
+.sheet-chart-tip-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--dv-muted);
+}
+
+.sheet-chart-tip-row b {
+  margin-left: auto;
+  padding-left: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--vscode-foreground);
+}
+
+.sheet-chart-tip-key {
   flex: none;
+  width: 3px;
+  height: 12px;
+  border-radius: 2px;
+}
+
+.sheet-chart-table {
+  max-height: min(380px, calc(100vh - 230px));
+  overflow: auto;
+  border: 1px solid var(--dv-border);
+  border-radius: 10px;
+}
+
+.sheet-chart-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.sheet-chart-table :is(th, td) {
+  padding: 7px 14px;
+  text-align: right;
+  border-bottom: 1px solid var(--dv-border);
+}
+
+.sheet-chart-table tr :first-child {
+  text-align: left;
+  font-weight: 500;
+}
+
+.sheet-chart-table thead th {
+  position: sticky;
+  top: 0;
+  font-weight: 600;
+  color: var(--dv-muted);
+  background: var(--vscode-editorWidget-background, var(--vscode-editor-background));
+}
+
+.sheet-chart-table tbody tr:last-child > * {
+  border-bottom: 0;
 }
 
 .sheet-pivot-controls {

@@ -86,11 +86,27 @@ body {
   --dv-accent: var(--vscode-button-background, var(--vscode-focusBorder, #0078d4));
   --dv-accent-fg: var(--vscode-button-foreground, #ffffff);
   --dv-input-border: var(--vscode-input-border, rgba(128, 128, 128, 0.45));
+  --dv-popup: var(--vscode-menu-background, var(--vscode-editorWidget-background));
+  /* One elevated layer: a hairline plus a tight and a wide shadow. */
+  --dv-elevation: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 2px 6px rgba(0, 0, 0, 0.07), 0 12px 32px rgba(0, 0, 0, 0.14);
+  --dv-track: color-mix(in srgb, var(--vscode-foreground) 8%, transparent);
+  --dv-thumb: var(--vscode-editor-background);
+  --dv-radius-control: 6px;
+  --dv-radius-popup: 10px;
+  /* Focus for text fields: a tinted border plus a soft halo, as in shadcn/ui. */
+  --dv-ring: 0 0 0 3px color-mix(in srgb, var(--vscode-focusBorder, #0078d4) 24%, transparent);
+  --dv-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --dv-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   color: var(--vscode-foreground);
   background: var(--vscode-editor-background);
   font-family: var(--vscode-font-family, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif);
   font-size: var(--vscode-font-size, 13px);
   overflow: hidden;
+}
+
+body.dv-dark {
+  --dv-elevation: 0 0 0 0.5px rgba(255, 255, 255, 0.05), 0 2px 8px rgba(0, 0, 0, 0.3), 0 16px 40px rgba(0, 0, 0, 0.45);
+  --dv-thumb: color-mix(in srgb, var(--vscode-foreground) 17%, var(--vscode-editor-background));
 }
 
 #app {
@@ -121,15 +137,8 @@ body {
   user-select: none;
 }
 
-.dv-overflow-popover {
-  width: auto;
-  min-width: 180px;
-  max-width: calc(100vw - 20px);
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
+.dv-spacer {
+  flex: 1 1 0;
 }
 
 .dv-toolbar .dv-spacer {
@@ -139,8 +148,9 @@ body {
 .dv-divider {
   flex: none;
   width: 1px;
-  height: 18px;
+  height: 14px;
   background: var(--dv-border);
+  opacity: 0.7;
 }
 
 .dv-label {
@@ -160,12 +170,18 @@ body {
   color: var(--vscode-foreground);
   background: transparent;
   border: 1px solid transparent;
-  border-radius: 5px;
+  border-radius: var(--dv-radius-control);
   padding: 0 8px;
   min-width: 28px;
   height: 28px;
   cursor: pointer;
   white-space: nowrap;
+  transition:
+    background-color 0.14s,
+    border-color 0.14s,
+    color 0.14s,
+    opacity 0.14s,
+    scale 0.16s var(--dv-ease-out);
 }
 
 .dv-icon-btn {
@@ -181,6 +197,17 @@ body {
 
 .dv-btn:hover {
   background: var(--vscode-toolbar-hoverBackground, rgba(128, 128, 128, 0.2));
+}
+
+/* A light press response; keyboard activation and disabled buttons stay still. */
+.dv-btn:active:not(:disabled),
+.dv-st-action-btn:active,
+.dv-theme-card:active {
+  scale: 0.96;
+}
+
+.dv-theme-card:active {
+  scale: 0.985;
 }
 
 .dv-btn:focus-visible,
@@ -200,34 +227,48 @@ body {
 .dv-btn.dv-active,
 .dv-btn[aria-pressed='true'] {
   color: var(--vscode-textLink-foreground, var(--dv-accent));
-  background: color-mix(in srgb, var(--dv-accent) 16%, transparent);
-  border-color: color-mix(in srgb, var(--dv-accent) 45%, transparent);
+  background: color-mix(in srgb, var(--dv-accent) 15%, transparent);
 }
 
 /* Segmented control: one pressed button among several. */
 .dv-seg {
   flex: none;
+  position: relative;
   display: inline-flex;
-  border: 1px solid var(--dv-input-border);
-  border-radius: 5px;
-  overflow: hidden;
-  background: var(--vscode-input-background, transparent);
+  box-sizing: border-box;
+  height: 28px;
+  padding: 2px;
+  border-radius: 7px;
+  background: var(--dv-track);
 }
 
 .dv-seg-btn {
+  position: relative;
   font: inherit;
-  height: 26px;
+  height: 24px;
   padding: 0 11px;
   border: 0;
-  border-left: 1px solid var(--dv-input-border);
+  border-radius: 5px;
   background: transparent;
   color: var(--vscode-foreground);
+  opacity: 0.72;
   cursor: pointer;
   white-space: nowrap;
+  transition: opacity 0.16s;
 }
 
-.dv-seg-btn:first-child {
-  border-left: 0;
+.dv-seg-thumb {
+  position: absolute;
+  top: 2px;
+  left: 0;
+  height: 24px;
+  border-radius: 5px;
+  background: var(--dv-thumb);
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.16);
+  opacity: 0;
+  transition:
+    transform 0.26s var(--dv-ease-out),
+    width 0.26s var(--dv-ease-out);
 }
 
 .dv-seg-btn.dv-seg-icon {
@@ -238,13 +279,22 @@ body {
   padding: 0;
 }
 
+.dv-has-thumb > .dv-seg-thumb,
+.dv-has-thumb > .dv-tab-thumb {
+  opacity: 1;
+}
+
 .dv-seg-btn:hover {
-  background: var(--vscode-toolbar-hoverBackground, rgba(128, 128, 128, 0.2));
+  opacity: 1;
 }
 
 .dv-seg-btn[aria-pressed='true'] {
-  background: var(--dv-accent);
-  color: var(--dv-accent-fg);
+  opacity: 1;
+  background: var(--dv-thumb);
+}
+
+.dv-has-thumb > .dv-seg-btn[aria-pressed='true'] {
+  background: transparent;
 }
 
 .dv-seg-wide {
@@ -260,9 +310,10 @@ body {
   color: var(--vscode-input-foreground);
   background: var(--vscode-input-background);
   border: 1px solid var(--dv-input-border);
-  border-radius: 4px;
-  padding: 0 6px;
+  border-radius: var(--dv-radius-control);
+  padding: 0 7px;
   height: 26px;
+  transition: border-color 0.14s;
 }
 
 textarea.dv-input {
@@ -290,15 +341,13 @@ textarea.dv-input {
 }
 
 .dv-select {
+  appearance: none;
+  padding-right: 22px;
   color: var(--vscode-dropdown-foreground, var(--vscode-input-foreground));
-  background: var(--vscode-dropdown-background, var(--vscode-input-background));
+  background: var(--vscode-dropdown-background, var(--vscode-input-background))
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23888' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5l3 3 3-3'/%3E%3C/svg%3E")
+    no-repeat right 6px center;
   border-color: var(--vscode-dropdown-border, var(--dv-input-border));
-}
-
-.dv-input:focus,
-.dv-select:focus {
-  outline: 1px solid var(--vscode-focusBorder);
-  outline-offset: -1px;
 }
 
 body.vscode-high-contrast .dv-btn.dv-active,
@@ -329,14 +378,9 @@ body.vscode-high-contrast-light .dv-seg-btn[aria-pressed='true'] {
   height: 26px;
   padding: 0 4px 0 8px;
   border: 1px solid var(--dv-input-border);
-  border-radius: 4px;
+  border-radius: var(--dv-radius-control);
   background: var(--vscode-input-background);
   color: var(--vscode-descriptionForeground, var(--vscode-foreground));
-}
-
-.dv-search:focus-within {
-  outline: 1px solid var(--vscode-focusBorder);
-  outline-offset: -1px;
 }
 
 .dv-search input {
@@ -393,11 +437,20 @@ body.vscode-high-contrast-light .dv-seg-btn[aria-pressed='true'] {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 4px 8px 4px 12px;
+  padding: 5px 8px 5px 12px;
   font-size: 12px;
-  color: var(--vscode-editorInfo-foreground, var(--vscode-foreground));
-  background: var(--vscode-inputValidation-infoBackground, rgba(0, 120, 215, 0.12));
+  color: var(--vscode-foreground);
+  background: color-mix(in srgb, var(--vscode-editorInfo-foreground, #3794ff) 9%, var(--vscode-editor-background));
   border-bottom: 1px solid var(--dv-border);
+}
+
+.dv-notice::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--vscode-editorInfo-foreground, #3794ff);
 }
 
 .dv-notice-text {
@@ -407,21 +460,23 @@ body.vscode-high-contrast-light .dv-seg-btn[aria-pressed='true'] {
 
 .dv-notice-mute {
   flex: none;
-  padding: 1px 6px;
+  padding: 2px 8px;
   font: inherit;
-  font-size: 11px;
-  color: inherit;
-  opacity: 0.8;
+  font-size: 11.5px;
+  color: var(--dv-muted);
   background: transparent;
-  border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
-  border-radius: 4px;
+  border: 0;
+  border-radius: 5px;
   cursor: pointer;
   white-space: nowrap;
+  transition:
+    color 0.14s,
+    background-color 0.14s;
 }
 
 .dv-notice-mute:hover {
-  opacity: 1;
-  background: rgba(128, 128, 128, 0.15);
+  color: var(--vscode-foreground);
+  background: var(--dv-hover);
 }
 
 .dv-notice-close {
@@ -493,10 +548,10 @@ body.vscode-high-contrast-light .dv-seg-btn[aria-pressed='true'] {
   gap: 14px;
   padding: 14px;
   color: var(--vscode-foreground);
-  background: var(--vscode-menu-background, var(--vscode-editorWidget-background));
+  background: var(--dv-popup);
   border: 1px solid var(--vscode-menu-border, var(--dv-border));
-  border-radius: 8px;
-  box-shadow: 0 8px 28px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.3));
+  border-radius: var(--dv-radius-popup);
+  box-shadow: var(--dv-elevation);
 }
 
 .dv-menu-section {
@@ -534,9 +589,14 @@ body.vscode-high-contrast-light .dv-seg-btn[aria-pressed='true'] {
   text-align: left;
   color: var(--vscode-foreground);
   background: var(--vscode-input-background, transparent);
-  border: 1px solid var(--dv-input-border);
-  border-radius: 6px;
+  border: 1px solid var(--dv-border);
+  border-radius: 9px;
   cursor: pointer;
+  transition:
+    border-color 0.14s,
+    background-color 0.14s,
+    box-shadow 0.14s,
+    scale 0.16s var(--dv-ease-out);
 }
 
 .dv-theme-card:hover {
@@ -545,7 +605,7 @@ body.vscode-high-contrast-light .dv-seg-btn[aria-pressed='true'] {
 
 .dv-theme-card[aria-checked='true'] {
   border-color: var(--dv-accent);
-  background: color-mix(in srgb, var(--dv-accent) 14%, var(--vscode-input-background, transparent));
+  box-shadow: 0 0 0 1px var(--dv-accent);
 }
 
 .dv-theme-name {
@@ -582,7 +642,7 @@ body.vscode-high-contrast-light .dv-seg-btn[aria-pressed='true'] {
   height: 46px;
   box-sizing: border-box;
   padding: 8px;
-  border-radius: 4px;
+  border-radius: 6px;
   background: var(--tp-bg);
   border: 1px solid var(--tp-border);
 }
@@ -799,6 +859,7 @@ body[data-sidebar-pos='right'] .dv-side-resizer {
 
 .dv-side-tabs {
   flex: none;
+  position: relative;
   display: flex;
   align-items: center;
   padding-right: 4px;
@@ -814,12 +875,28 @@ body[data-sidebar-pos='right'] .dv-side-resizer {
   background: transparent;
   color: var(--vscode-descriptionForeground, var(--vscode-foreground));
   cursor: pointer;
+  transition: color 0.16s;
 }
 
 .dv-side-tab[aria-selected='true'] {
   color: var(--vscode-foreground);
-  font-weight: 600;
-  box-shadow: inset 0 -2px 0 var(--vscode-focusBorder);
+}
+
+.dv-side-tab:hover {
+  color: var(--vscode-foreground);
+}
+
+.dv-tab-thumb {
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--vscode-focusBorder);
+  opacity: 0;
+  transition:
+    transform 0.26s var(--dv-ease-out),
+    width 0.26s var(--dv-ease-out);
 }
 
 .dv-side-panel {
@@ -841,11 +918,24 @@ body[data-sidebar-pos='right'] .dv-side-resizer {
 .dv-ol-head {
   flex: none;
   display: flex;
-  justify-content: flex-end;
-  padding: 8px 12px 4px;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px 6px;
+}
+
+.dv-ol-hint {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--vscode-descriptionForeground, var(--vscode-foreground));
+  opacity: 0.75;
 }
 
 .dv-ol-count {
+  flex: none;
   font-size: 11px;
   color: var(--vscode-descriptionForeground, var(--vscode-foreground));
 }
@@ -858,14 +948,9 @@ body[data-sidebar-pos='right'] .dv-side-resizer {
   margin: 0 10px 8px;
   padding-left: 8px;
   border: 1px solid var(--dv-input-border);
-  border-radius: 4px;
+  border-radius: var(--dv-radius-control);
   background: var(--vscode-input-background);
   color: var(--vscode-descriptionForeground, var(--vscode-foreground));
-}
-
-.dv-ol-search:focus-within {
-  outline: 1px solid var(--vscode-focusBorder);
-  outline-offset: -1px;
 }
 
 .dv-ol-filter {
@@ -887,8 +972,10 @@ body[data-sidebar-pos='right'] .dv-side-resizer {
 .dv-ol-row {
   display: flex;
   align-items: center;
+  margin: 0 6px;
   padding-right: 8px;
-  border-left: 2px solid transparent;
+  border-radius: 6px;
+  transition: background-color 0.14s;
 }
 
 .dv-ol-row:hover {
@@ -896,7 +983,6 @@ body[data-sidebar-pos='right'] .dv-side-resizer {
 }
 
 .dv-ol-row.dv-ol-active {
-  border-left-color: var(--vscode-focusBorder);
   background: color-mix(in srgb, var(--vscode-focusBorder, #0078d4) 14%, transparent);
 }
 
@@ -1014,8 +1100,31 @@ body[data-sidebar-pos='right'] .dv-side-resizer {
   border-color: var(--vscode-focusBorder);
 }
 
+/* Tools that did not fit the toolbar: one labelled row per group. */
 .dv-overflow-popover {
   z-index: 100;
+  width: max-content;
+  min-width: 220px;
+  gap: 2px;
+  padding: 6px;
+}
+
+.dv-overflow-popover .dv-slot {
+  justify-content: flex-end;
+  min-height: 34px;
+  padding: 0 4px 0 10px;
+  border-radius: 7px;
+}
+
+.dv-overflow-popover .dv-slot:hover {
+  background: color-mix(in srgb, var(--vscode-foreground) 4%, transparent);
+}
+
+.dv-overflow-popover .dv-slot::before {
+  content: attr(data-label);
+  flex: 1;
+  padding-right: 18px;
+  color: var(--dv-muted);
 }
 
 .dv-more-menu {
@@ -1036,7 +1145,7 @@ body[data-sidebar-pos='right'] .dv-side-resizer {
   color: var(--vscode-foreground);
   background: transparent;
   border: 0;
-  border-radius: 4px;
+  border-radius: 6px;
   cursor: pointer;
 }
 
@@ -1090,7 +1199,7 @@ body[data-sidebar-pos='right'] .dv-side-resizer {
   position: fixed;
   inset: 0;
   z-index: 300;
-  background: rgba(0, 0, 0, 0.18);
+  background: rgba(0, 0, 0, 0.26);
 }
 
 .dv-st-drawer {
@@ -1106,9 +1215,11 @@ body[data-sidebar-pos='right'] .dv-side-resizer {
   color: var(--vscode-foreground);
   background: var(--vscode-sideBar-background, var(--vscode-editorWidget-background, var(--vscode-editor-background)));
   border-left: 1px solid var(--dv-border);
-  box-shadow: -8px 0 24px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.35));
+  box-shadow: var(--dv-elevation);
   transform: translateX(calc(100% + 24px));
-  transition: transform 0.18s ease;
+  transition:
+    transform 0.32s var(--dv-ease-drawer),
+    display 0.32s allow-discrete;
   user-select: none;
 }
 
@@ -1153,8 +1264,8 @@ body[data-sidebar-pos='right'] .dv-side-resizer {
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 22px;
-  padding: 18px 20px 22px;
+  gap: 14px;
+  padding: 14px 16px 18px;
 }
 
 .dv-st-footer {
@@ -1191,7 +1302,11 @@ body[data-sidebar-pos='right'] .dv-side-resizer {
 .dv-st-section {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--dv-border);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--vscode-editor-background) 70%, transparent);
 }
 
 .dv-st-heading {
@@ -1217,7 +1332,7 @@ body[data-sidebar-pos='right'] .dv-side-resizer {
 }
 
 .dv-st-label {
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .dv-st-muted {
@@ -1229,8 +1344,9 @@ body[data-sidebar-pos='right'] .dv-side-resizer {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
-  padding-top: 2px;
+  justify-content: space-between;
+  gap: 6px 12px;
+  min-height: 28px;
 }
 
 .dv-st-row .dv-st-label {
@@ -1256,6 +1372,10 @@ body[data-sidebar-pos='right'] .dv-side-resizer {
   font: inherit;
   font-size: 12.5px;
   cursor: pointer;
+  transition:
+    background-color 0.14s,
+    border-color 0.14s,
+    scale 0.16s var(--dv-ease-out);
 }
 
 .dv-st-action-btn:hover {
@@ -1270,8 +1390,7 @@ body[data-sidebar-pos='right'] .dv-side-resizer {
 .dv-st-options {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding-top: 2px;
+  gap: 2px;
 }
 
 .dv-st-choices {
@@ -1750,11 +1869,6 @@ body[data-sidebar-pos='right'] .dv-side-resizer {
   resize: vertical;
 }
 
-.dv-cm-textarea:focus {
-  outline: 1px solid var(--vscode-focusBorder);
-  outline-offset: -1px;
-}
-
 .dv-cm-edit-btns {
   display: flex;
   justify-content: flex-end;
@@ -1791,6 +1905,12 @@ body[data-sidebar-pos='right'] .dv-side-resizer {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+
   *,
   *::before,
   *::after {
@@ -2008,10 +2128,10 @@ body[data-sidebar-pos='right'] .dv-side-resizer {
   flex-direction: column;
   gap: 8px;
   padding: 12px;
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--vscode-editorWidget-background, var(--vscode-editor-background));
   border: 1px solid var(--vscode-editorWidget-border, var(--dv-border));
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+  box-shadow: var(--dv-elevation);
   color: var(--vscode-foreground);
 }
 
@@ -2121,11 +2241,6 @@ body[data-sidebar-pos='right'] .dv-side-resizer {
   background: var(--vscode-input-background, var(--vscode-editor-background));
   color: var(--vscode-input-foreground, var(--vscode-foreground));
   box-sizing: border-box;
-}
-
-.dv-ai-prompt:focus {
-  outline: 1px solid var(--vscode-focusBorder, var(--dv-accent));
-  border-color: var(--vscode-focusBorder, var(--dv-accent));
 }
 
 .dv-ai-input-row {
@@ -2417,10 +2532,10 @@ body[data-sidebar-pos='right'] .dv-side-resizer {
   flex-direction: column;
   gap: 10px;
   padding: 14px 16px;
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--vscode-editorWidget-background, var(--vscode-editor-background));
   border: 1px solid var(--vscode-editorWidget-border, var(--dv-border));
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--dv-elevation);
   color: var(--vscode-foreground);
   overflow: hidden;
 }
@@ -2697,4 +2812,91 @@ body[data-sidebar-pos='right'] .dv-side-resizer {
   border: 1px solid var(--dv-border);
   padding: 4px 8px;
   text-align: left;
+}
+
+/* ------------------------------------------------------------------ pan & zoom stage */
+
+.dv-panzoom {
+  position: relative;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.dv-panzoom.dv-panning {
+  cursor: grabbing;
+}
+
+.dv-panzoom-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+
+.dv-panzoom-layer > svg {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+}
+
+/* ------------------------------------------------------------------ diagram lightbox */
+
+.dv-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 480;
+  background: color-mix(in srgb, var(--dv-bg) 88%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+.dv-lightbox[hidden] {
+  display: none;
+}
+
+.dv-lightbox-stage {
+  position: absolute;
+  inset: 0 0 56px;
+}
+
+.dv-lightbox-sheet {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 16px;
+  border-radius: 8px;
+  background: var(--md-bg, var(--dv-bg));
+  box-shadow: 0 10px 36px rgba(0, 0, 0, 0.28);
+}
+
+.dv-lightbox-sheet > svg {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+}
+
+.dv-lightbox-error {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 80%;
+  padding: 6px 12px;
+  border-radius: 6px;
+  white-space: pre-wrap;
+  color: #fff;
+  background: #b42318;
+}
+
+.dv-lightbox-error[hidden] {
+  display: none;
+}
+
+.dv-diagram-pages {
+  width: auto;
+  max-width: 220px;
 }

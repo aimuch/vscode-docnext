@@ -1,4 +1,6 @@
 import * as vscode from 'vscode';
+import { isDrawioImage } from '../common/diagrams';
+import { drawioFromImage } from '../common/drawioEmbed';
 import type { HostMessage, WebviewMessage } from '../common/protocol';
 import { BinarySaveGate } from '../common/stateMachine';
 import { saveConvertedImage } from './fileActions';
@@ -46,6 +48,13 @@ class ImageDocument implements vscode.CustomDocument {
   post: (message: HostMessage) => void = () => undefined;
 
   constructor(readonly uri: vscode.Uri) {}
+
+  /** Source of the diagram embedded in a `.drawio.svg` / `.drawio.png` export. */
+  get diagram(): string | undefined {
+    return this.session && isDrawioImage(this.uri.path)
+      ? drawioFromImage(this.uri.path, this.session.bytes)
+      : undefined;
+  }
 
   get dirty(): boolean {
     return this.session?.dirty === true;
@@ -108,6 +117,7 @@ export class BinaryPreviewProvider implements vscode.CustomEditorProvider<ImageD
         byteLength: bytes.byteLength,
         siblingIndex: document.siblingIndex,
         siblingCount: document.siblingCount,
+        hasDiagram: document.diagram !== undefined || undefined,
         editable: true,
       });
     }
@@ -166,18 +176,40 @@ export class BinaryPreviewProvider implements vscode.CustomEditorProvider<ImageD
   }
 
   resolveCustomEditor(document: ImageDocument, panel: vscode.WebviewPanel): void {
-    const post = (message: HostMessage) => void panel.webview.postMessage(message);
+    // draw.io exports carry their source: draw that (sharp, theme-aware, all pages) instead of
+    // the flat picture, unless the user asks for the image tools.
+    let shown: 'image' | 'diagram' = document.diagram !== undefined ? 'diagram' : 'image';
+    const post = (message: HostMessage) => {
+      if (message.type === 'load' && shown === 'diagram') {
+        const source = document.diagram;
+        if (source !== undefined) {
+          void panel.webview.postMessage({ type: 'diagram', kind: 'drawio', source, fromImage: true } satisfies HostMessage);
+          return;
+        }
+        // The file no longer holds a diagram; the reloaded page asks for the image itself.
+        shown = 'image';
+        view.setKind('image');
+        return;
+      }
+      void panel.webview.postMessage(message);
+    };
     document.post = post;
     const key = document.uri.toString();
     const isSvg = isSvgUri(document.uri);
 
     const disposables: vscode.Disposable[] = [
       onWebviewMessage(panel.webview, (message: WebviewMessage) => {
-        handleCommonMessage(panel.webview, document.uri, 'image', message);
+        handleCommonMessage(panel.webview, document.uri, shown, message);
         switch (message.type) {
           case 'ready':
             this.sendCurrent(document, post);
-            void this.tryAutoLoadSiblingAnnotations(document, post);
+            if (shown === 'image') {
+              void this.tryAutoLoadSiblingAnnotations(document, post);
+            }
+            break;
+          case 'imageView':
+            shown = message.as === 'diagram' && document.diagram !== undefined ? 'diagram' : 'image';
+            view.setKind(shown);
             break;
           case 'stepFolderImage': {
             void (async () => {
@@ -387,7 +419,7 @@ export class BinaryPreviewProvider implements vscode.CustomEditorProvider<ImageD
       disposables.forEach((d) => d.dispose());
       document.post = () => undefined;
     });
-    configureWebview(panel, this.context.extensionUri, 'image', {
+    const view = configureWebview(panel, this.context.extensionUri, shown, {
       documentUri: document.uri,
       tracksSource: isSvg,
     });

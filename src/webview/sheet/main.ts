@@ -12,13 +12,14 @@ import type {
 } from '../../common/protocol';
 import { cellRaw, cellText, columnName, Grid, type GridSource, type Selection } from '../grid/grid';
 import '../shared/base.css';
+import '../shared/overlays.css';
 import { createAiAssistant } from '../shared/aiAssistant';
 import { app, button, el, onMessage, post, showStatus, t } from '../shared/api';
 import { getAppearance, highlightToggle, lockToggle, onAppearanceChange, updateAppearance } from '../shared/appearance';
 import { openDiffModal } from '../shared/diffModal';
 import { getFileState } from '../shared/fileState';
 import { createFindBar } from '../shared/find';
-import { icons } from '../shared/icons';
+import { icons, type IconName } from '../shared/icons';
 import { openAccessibleModal } from '../shared/modal';
 import { bindLiveViewerStatus, overlayStack } from '../shared/overlayStack';
 import { attachSelectionRenderPopover } from '../shared/selectionRenderPopover';
@@ -36,7 +37,7 @@ import {
 } from '../shared/ui';
 import { createZoom } from '../shared/zoom';
 import './sheet.css';
-import { extractChartDataset, openChartModal } from './charts';
+import { extractChartDataset, findTableRange, openChartModal } from './charts';
 import {
   computeSelectionTextClean,
   computeSplitColumn,
@@ -901,6 +902,10 @@ const condFormatDropdown = moreMenu(
 function openQuickChart() {
   const model = models.get(active);
   if (!model) return;
+  const cellAt = (r: number, c: number) => {
+    const srcR = toSource(r);
+    return srcR >= 0 ? model.rows[srcR]?.[c] : undefined;
+  };
   const sel = grid?.selection;
   let r0 = sel ? sel.r0 : 0;
   let c0 = sel ? sel.c0 : 0;
@@ -911,12 +916,10 @@ function openQuickChart() {
     c0 = 0;
     r1 = Math.min((rowMap ? rowMap.length : model.rows.length) - 1, 50);
     c1 = Math.min(model.colCount - 1, 7);
+    ({ r0, r1 } = findTableRange(cellAt, r1, c1));
   }
   const dataset = extractChartDataset(
-    (r, c) => {
-      const srcR = toSource(r);
-      return srcR >= 0 ? model.rows[srcR]?.[c] : undefined;
-    },
+    cellAt,
     r0,
     c0,
     r1,
@@ -1947,12 +1950,23 @@ function showCtxPopup(x: number, y: number, rows: (HTMLElement | '-')[]) {
   ctxPopup.querySelector<HTMLButtonElement>('.dv-menu-item:not(:disabled)')?.focus();
 }
 
-function ctxAction(label: string, onClick: () => void, disabled = false): HTMLButtonElement {
-  const b = el('button', { class: 'dv-menu-item' });
+function ctxAction(
+  icon: IconName,
+  label: string,
+  onClick: () => void,
+  disabled = false,
+  opts: { danger?: boolean; keys?: string } = {},
+): HTMLButtonElement {
+  const b = el('button', { class: opts.danger ? 'dv-menu-item dv-menu-danger' : 'dv-menu-item' });
   b.type = 'button';
   b.disabled = disabled;
   b.setAttribute('role', 'menuitem');
-  b.append(el('span', { class: 'dv-menu-label', text: label }));
+  const mark = el('span', { class: 'dv-menu-check dv-menu-icon' });
+  mark.innerHTML = icons[icon];
+  b.append(mark, el('span', { class: 'dv-menu-label', text: label }));
+  if (opts.keys) {
+    b.append(el('kbd', { class: 'dv-kbd', text: opts.keys }));
+  }
   b.addEventListener('click', () => {
     closeCtxPopup();
     onClick();
@@ -1966,20 +1980,21 @@ function openGridContextMenu(x: number, y: number) {
     return;
   }
   const items: (HTMLElement | '-')[] = [
-    ctxAction(`✨ ${t('aiAssistant')}…`, () => ai.open()),
+    ctxAction('sparkle', `${t('aiAssistant')}…`, () => ai.open()),
     '-',
-    ctxAction(t('copyAsMarkdown'), copySelectionMarkdown),
-    ctxAction(t('copyAsJson'), copySelectionJson),
+    ctxAction('copyMd', t('copyAsMarkdown'), copySelectionMarkdown),
+    ctxAction('braces', t('copyAsJson'), copySelectionJson),
     '-',
-    ctxAction(t('condFormatBar'), () => setCondFormatForSelection('bar')),
-    ctxAction(t('condFormatHeat'), () => setCondFormatForSelection('heat')),
-    ctxAction(t('condFormatNone'), () => setCondFormatForSelection('none')),
+    ctxAction('bars', t('condFormatBar'), () => setCondFormatForSelection('bar')),
+    ctxAction('palette', t('condFormatHeat'), () => setCondFormatForSelection('heat')),
+    ctxAction('none', t('condFormatNone'), () => setCondFormatForSelection('none')),
   ];
   if (info?.editable) {
     const locked = getAppearance().lockEdits;
     items.push(
       '-',
       ctxAction(
+        'eraser',
         t('clearCell'),
         () => {
           if (locked) {
@@ -1995,18 +2010,19 @@ function openGridContextMenu(x: number, y: number) {
           edit(changes);
         },
         locked,
+        { keys: 'Del' },
       ),
     );
     if (info.canStructure) {
       items.push(
         '-',
-        ctxAction(t('insertRowAbove'), () => structure('insertRow', sel.r0), locked),
-        ctxAction(t('insertRowBelow'), () => structure('insertRow', sel.r1 + 1), locked),
-        ctxAction(t('delRow'), () => structure('deleteRows'), locked),
+        ctxAction('rowAbove', t('insertRowAbove'), () => structure('insertRow', sel.r0), locked),
+        ctxAction('rowBelow', t('insertRowBelow'), () => structure('insertRow', sel.r1 + 1), locked),
+        ctxAction('trash', t('delRow'), () => structure('deleteRows'), locked, { danger: true }),
         '-',
-        ctxAction(t('insertColLeft'), () => structure('insertCol', sel.c0), locked),
-        ctxAction(t('insertColRight'), () => structure('insertCol', sel.c1 + 1), locked),
-        ctxAction(t('delCol'), () => structure('deleteCols'), locked),
+        ctxAction('colLeft', t('insertColLeft'), () => structure('insertCol', sel.c0), locked),
+        ctxAction('colRight', t('insertColRight'), () => structure('insertCol', sel.c1 + 1), locked),
+        ctxAction('trash', t('delCol'), () => structure('deleteCols'), locked, { danger: true }),
       );
     }
   }
@@ -2299,15 +2315,17 @@ function renderTabs() {
           e.stopPropagation();
           const locked = getAppearance().lockEdits;
           const rect = tab.getBoundingClientRect();
-          showCtxPopup(rect.left, rect.top - 108, [
-            ctxAction(t('renameSheet'), () => startTabRename(tab, i, sheet.name), locked),
+          showCtxPopup(rect.left, rect.top - 124, [
+            ctxAction('pencil', t('renameSheet'), () => startTabRename(tab, i, sheet.name), locked),
             ctxAction(
+              'trash',
               t('deleteSheet'),
               () => post({ type: 'sheetOp', op: 'delete', index: i }),
               locked || sheets.length <= 1,
+              { danger: true },
             ),
             '-',
-            ctxAction(t('newSheet'), () => post({ type: 'sheetOp', op: 'add' }), locked),
+            ctxAction('plus', t('newSheet'), () => post({ type: 'sheetOp', op: 'add' }), locked),
           ]);
         });
       }

@@ -1,0 +1,902 @@
+/* Floating layers and their motion: menus, settings drawer, dialogs, tooltips, toasts and the
+   quick actions palette. Entering and leaving is plain CSS: `[hidden]` keeps its meaning for
+   scripts and tests, while `allow-discrete` holds the box until its exit has played. */
+
+/* ------------------------------------------------------------------ enter / exit */
+
+.dv-menu {
+  transform-origin: top center;
+  transition:
+    opacity 0.14s,
+    scale 0.18s var(--dv-ease-out),
+    translate 0.18s var(--dv-ease-out),
+    display 0.14s allow-discrete;
+}
+
+.dv-menu[hidden] {
+  opacity: 0;
+  scale: 0.97;
+  pointer-events: none;
+}
+
+.dv-ai-card {
+  transform-origin: top right;
+  transition:
+    opacity 0.16s,
+    scale 0.2s var(--dv-ease-out),
+    display 0.16s allow-discrete;
+}
+
+.dv-ai-card[hidden] {
+  opacity: 0;
+  scale: 0.97;
+  pointer-events: none;
+}
+
+.dv-st-backdrop,
+.dv-pal-backdrop,
+.dv-lightbox {
+  transition:
+    opacity 0.2s,
+    display 0.2s allow-discrete;
+}
+
+.dv-st-backdrop[hidden],
+.dv-pal-backdrop[hidden],
+.dv-lightbox[hidden] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.dv-st-drawer[hidden] {
+  pointer-events: none;
+}
+
+.dv-modal-backdrop {
+  transition: opacity 0.18s;
+}
+
+.dv-modal,
+.dv-pal,
+.dv-lightbox-stage {
+  transition:
+    scale 0.22s var(--dv-ease-out),
+    translate 0.22s var(--dv-ease-out);
+}
+
+.dv-pal-backdrop[hidden] .dv-pal {
+  scale: 0.98;
+}
+
+@starting-style {
+  .dv-menu,
+  .dv-ai-card {
+    opacity: 0;
+    scale: 0.97;
+  }
+
+  .dv-menu {
+    translate: 0 -4px;
+  }
+
+  .dv-st-backdrop,
+  .dv-pal-backdrop,
+  .dv-lightbox,
+  .dv-modal-backdrop {
+    opacity: 0;
+  }
+
+  .dv-modal {
+    scale: 0.97;
+    translate: 0 8px;
+  }
+
+  .dv-pal {
+    scale: 0.97;
+    translate: 0 -8px;
+  }
+
+  .dv-lightbox-stage {
+    scale: 0.97;
+  }
+}
+
+/* ------------------------------------------------------------------ light / dark change */
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.22s;
+}
+
+.dv-vt-circle::view-transition-old(root),
+.dv-vt-circle::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* ------------------------------------------------------------------ switches */
+
+.dv-st-drawer .dv-check {
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 32px;
+}
+
+.dv-st-drawer .dv-check input[type='checkbox'] {
+  appearance: none;
+  flex: none;
+  position: relative;
+  width: 32px;
+  height: 18px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--vscode-foreground) 22%, transparent);
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.dv-st-drawer .dv-check input[type='checkbox']::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 7px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  transition:
+    transform 0.24s var(--dv-ease-out),
+    width 0.24s var(--dv-ease-out);
+}
+
+.dv-st-drawer .dv-check input[type='checkbox']:checked {
+  background: var(--dv-accent);
+}
+
+.dv-st-drawer .dv-check input[type='checkbox']:checked::before {
+  transform: translateX(14px);
+}
+
+.dv-st-drawer .dv-check:active input[type='checkbox']::before {
+  width: 17px;
+}
+
+.dv-st-drawer .dv-check:active input[type='checkbox']:checked::before {
+  transform: translateX(11px);
+}
+
+.dv-st-drawer .dv-check input[type='checkbox']:focus-visible {
+  outline: 2px solid var(--vscode-focusBorder);
+  outline-offset: 2px;
+}
+
+body:is(.vscode-high-contrast, .vscode-high-contrast-light) .dv-st-drawer .dv-check input[type='checkbox'] {
+  outline: 1px solid var(--vscode-contrastBorder, currentColor);
+}
+
+/* ------------------------------------------------------------------ loading */
+
+.dv-status-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  /* Quick loads finish before this shows, so nothing flickers. */
+  animation: dv-appear 0.25s 0.2s both;
+}
+
+.dv-spinner {
+  width: 20px;
+  height: 20px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--vscode-foreground) 16%, transparent);
+  border-top-color: var(--dv-accent);
+  animation: dv-spin 0.7s linear infinite;
+}
+
+@keyframes dv-spin {
+  to {
+    rotate: 1turn;
+  }
+}
+
+@keyframes dv-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ------------------------------------------------------------------ keys & tooltips */
+
+.dv-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 4px;
+  font: 11px/1 var(--vscode-font-family, system-ui, sans-serif);
+  color: inherit;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.dv-tip {
+  position: fixed;
+  z-index: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  max-width: min(320px, calc(100vw - 12px));
+  padding: 5px 9px;
+  border-radius: 7px;
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  color: var(--vscode-editorHoverWidget-foreground, var(--vscode-foreground));
+  background: var(--vscode-editorHoverWidget-background, var(--dv-popup));
+  border: 1px solid var(--vscode-editorHoverWidget-border, var(--dv-border));
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
+  pointer-events: none;
+  transition:
+    opacity 0.12s,
+    translate 0.16s var(--dv-ease-out);
+}
+
+@starting-style {
+  .dv-tip {
+    opacity: 0;
+    translate: 0 -3px;
+  }
+
+  .dv-tip[data-side='top'] {
+    translate: 0 3px;
+  }
+}
+
+/* ------------------------------------------------------------------ toasts */
+
+.dv-toasts {
+  position: fixed;
+  z-index: 560;
+  bottom: 40px;
+  left: 50%;
+  width: min(380px, calc(100vw - 32px));
+  translate: -50% 0;
+  pointer-events: none;
+}
+
+.dv-toasts:has(.dv-toast:not(.dv-toast-out)) {
+  pointer-events: auto;
+}
+
+.dv-toast {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  box-sizing: border-box;
+  padding: 10px 8px 10px 12px;
+  border-radius: var(--dv-radius-popup);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--vscode-foreground);
+  background: var(--dv-popup);
+  border: 1px solid var(--vscode-menu-border, var(--dv-border));
+  box-shadow: var(--dv-elevation);
+  transform: translateY(calc(var(--i) * -9px)) scale(calc(1 - var(--i) * 0.05));
+  transform-origin: bottom center;
+  transition:
+    transform 0.4s var(--dv-ease-out),
+    opacity 0.3s;
+}
+
+.dv-toasts-open .dv-toast {
+  transform: translateY(calc(var(--offset) * -1));
+}
+
+.dv-toast-buried {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.dv-toast.dv-toast-out {
+  opacity: 0;
+  transform: translateY(8px) scale(0.97);
+  transition-duration: 0.22s;
+  pointer-events: none;
+}
+
+@starting-style {
+  .dv-toast {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+}
+
+.dv-toast-icon {
+  flex: none;
+  display: flex;
+  height: 19px;
+  align-items: center;
+  color: var(--vscode-textLink-foreground, var(--dv-accent));
+}
+
+.dv-toast-success .dv-toast-icon {
+  color: var(--vscode-testing-iconPassed, #2ea043);
+}
+
+.dv-toast-error .dv-toast-icon {
+  color: var(--vscode-errorForeground, #d33);
+}
+
+.dv-toast-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.dv-toast-close {
+  flex: none;
+  display: flex;
+  padding: 2px;
+  border: 0;
+  border-radius: 5px;
+  color: inherit;
+  background: transparent;
+  opacity: 0.55;
+  cursor: pointer;
+  transition:
+    opacity 0.14s,
+    background-color 0.14s;
+}
+
+.dv-toast-close:hover,
+.dv-toast-close:focus-visible {
+  opacity: 1;
+  background: var(--dv-hover);
+}
+
+/* ------------------------------------------------------------------ quick actions palette */
+
+.dv-pal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: min(14vh, 120px) 16px 16px;
+  background: rgba(0, 0, 0, 0.26);
+}
+
+.dv-pal {
+  width: min(580px, 100%);
+  max-height: min(440px, 100%);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 13px;
+  color: var(--vscode-foreground);
+  background: var(--dv-popup);
+  border: 1px solid var(--vscode-menu-border, var(--dv-border));
+  box-shadow: var(--dv-elevation);
+}
+
+.dv-pal-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--dv-border);
+}
+
+.dv-pal-search {
+  display: flex;
+  opacity: 0.6;
+}
+
+.dv-pal-input {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  font: inherit;
+  font-size: 14.5px;
+  color: inherit;
+  background: transparent;
+}
+
+.dv-pal-input::placeholder {
+  color: var(--vscode-input-placeholderForeground, var(--dv-muted));
+}
+
+.dv-pal-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px;
+  scroll-padding: 6px;
+}
+
+.dv-pal-group {
+  padding: 9px 10px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--dv-muted);
+}
+
+.dv-pal-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.dv-pal-item[aria-selected='true'] {
+  background: color-mix(in srgb, var(--dv-accent) 15%, transparent);
+}
+
+body:is(.vscode-high-contrast, .vscode-high-contrast-light) .dv-pal-item[aria-selected='true'] {
+  outline: 1px solid var(--vscode-contrastActiveBorder, var(--vscode-focusBorder));
+  outline-offset: -1px;
+}
+
+.dv-pal-icon {
+  flex: none;
+  display: flex;
+  width: 16px;
+  opacity: 0.8;
+}
+
+.dv-pal-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dv-pal-hint {
+  flex: none;
+  font-size: 12px;
+  color: var(--dv-muted);
+}
+
+.dv-pal-check {
+  flex: none;
+  display: flex;
+  color: var(--vscode-textLink-foreground, var(--dv-accent));
+}
+
+.dv-pal-empty {
+  padding: 34px 16px;
+  text-align: center;
+  color: var(--dv-muted);
+}
+
+.dv-pal-foot {
+  flex: none;
+  display: flex;
+  gap: 16px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--dv-border);
+  font-size: 11.5px;
+  color: var(--dv-muted);
+}
+
+.dv-pal-foot > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ------------------------------------------------------------------ text fields */
+
+.dv-input,
+.dv-select,
+.dv-search,
+.dv-ol-search,
+.dv-ai-field-input,
+.dv-cm-textarea,
+.dv-group {
+  transition:
+    border-color 0.14s,
+    box-shadow 0.14s;
+}
+
+:is(.dv-input, .dv-select, .dv-ai-field-input, .dv-cm-textarea):focus,
+:is(.dv-search, .dv-ol-search, .dv-group):focus-within {
+  outline: none;
+  border-color: var(--vscode-focusBorder);
+  box-shadow: var(--dv-ring);
+}
+
+/* A toolbar clips what it holds, and bare inputs take the ring of their wrapper. */
+.dv-toolbar :is(.dv-input, .dv-select):focus {
+  box-shadow: none;
+}
+
+:is(.dv-search, .dv-ol-search, .dv-group) :is(input, textarea):focus {
+  outline: none;
+  box-shadow: none;
+}
+
+body:is(.vscode-high-contrast, .vscode-high-contrast-light)
+  :is(.dv-input:focus, .dv-select:focus, .dv-search:focus-within, .dv-group:focus-within) {
+  outline: 1px solid var(--vscode-focusBorder);
+}
+
+/* Field with its own footer: hint on the left, actions on the right. */
+.dv-group {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--dv-input-border);
+  border-radius: 9px;
+  background: var(--vscode-input-background, var(--vscode-editor-background));
+}
+
+.dv-group > textarea {
+  min-height: 58px;
+  padding: 9px 11px 4px;
+  border: 0;
+  background: transparent;
+  resize: none;
+  field-sizing: content;
+  max-height: 220px;
+}
+
+.dv-group-foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px;
+}
+
+.dv-group-foot .dv-btn {
+  height: 26px;
+}
+
+.dv-group-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding-left: 6px;
+  font-size: 11px;
+  color: var(--dv-muted);
+}
+
+.dv-btn-outline {
+  border-color: var(--dv-input-border);
+}
+
+/* ------------------------------------------------------------------ empty, error, loading */
+
+.dv-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 36px 20px;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.dv-empty-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin-bottom: 4px;
+  border-radius: 10px;
+  color: var(--dv-muted);
+  background: var(--dv-track);
+}
+
+.dv-empty-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.dv-empty-title {
+  font-weight: 600;
+  color: var(--vscode-foreground);
+}
+
+.dv-empty-text {
+  max-width: 260px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--dv-muted);
+}
+
+.dv-empty .dv-btn {
+  margin-top: 8px;
+  padding: 0 11px;
+}
+
+.dv-pal-empty {
+  padding: 26px 16px;
+}
+
+.dv-status.dv-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: 460px;
+  line-height: 1.55;
+  color: var(--vscode-foreground);
+}
+
+.dv-status.dv-error .dv-empty-icon {
+  margin: 0;
+  color: var(--vscode-errorForeground, #d33);
+  background: color-mix(in srgb, var(--vscode-errorForeground, #d33) 12%, transparent);
+}
+
+.dv-status-host {
+  display: grid;
+  min-height: 100%;
+}
+
+.dv-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.dv-skeleton {
+  --sk: color-mix(in srgb, var(--vscode-foreground) 9%, transparent);
+  box-sizing: border-box;
+  align-items: stretch;
+  opacity: 1;
+}
+
+.dv-skeleton > i {
+  display: block;
+  border-radius: 5px;
+  background: var(--sk);
+  animation: dv-pulse 1.8s ease-in-out infinite;
+}
+
+.dv-skeleton-page {
+  width: min(680px, calc(100% - 48px));
+  margin: 24px auto auto;
+  padding: 44px 52px;
+  gap: 14px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--vscode-foreground) 3%, var(--vscode-editor-background));
+}
+
+.dv-skeleton-page > i {
+  height: 12px;
+}
+
+.dv-skeleton-page > i:first-of-type {
+  width: 46%;
+  height: 24px;
+  margin-bottom: 12px;
+}
+
+.dv-skeleton-page > i:nth-of-type(4n + 1):not(:first-of-type) {
+  width: 62%;
+  margin-bottom: 14px;
+}
+
+.dv-skeleton-slide {
+  position: relative;
+  width: min(760px, calc(100% - 48px));
+  margin: 24px auto auto;
+  aspect-ratio: 16 / 9;
+  justify-content: center;
+  padding: 0 64px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--vscode-foreground) 5%, var(--vscode-editor-background));
+}
+
+.dv-skeleton-slide > i {
+  width: 34%;
+  height: 14px;
+}
+
+.dv-skeleton-slide > i:first-of-type {
+  width: 58%;
+  height: 30px;
+}
+
+.dv-skeleton-slide > i:nth-of-type(n + 4) {
+  display: none;
+}
+
+.dv-skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 14px 18px;
+  width: 100%;
+  margin: 0 0 auto;
+  padding: 16px 20px;
+}
+
+.dv-skeleton-grid > i {
+  height: 12px;
+}
+
+.dv-skeleton-grid > i:nth-of-type(3n) {
+  width: 62%;
+}
+
+.dv-skeleton-grid > i:nth-of-type(5n + 2) {
+  width: 80%;
+}
+
+@keyframes dv-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* ------------------------------------------------------------------ menus */
+
+.dv-menu-icon {
+  color: var(--dv-muted);
+}
+
+.dv-menu-item:is(:hover, :focus-visible) .dv-menu-icon {
+  color: inherit;
+}
+
+.dv-menu-item:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.dv-menu-danger:is(:hover, :focus-visible):not(:disabled) {
+  color: var(--vscode-errorForeground, #d33);
+  background: color-mix(in srgb, var(--vscode-errorForeground, #d33) 11%, transparent);
+}
+
+/* ------------------------------------------------------------------ settings sections */
+
+.dv-st-nav {
+  flex: none;
+  margin: 12px 16px 0;
+}
+
+.dv-st-nav .dv-seg-btn {
+  padding: 0 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Rows show their full name; the move and remove buttons open on hover or keyboard focus. */
+.dv-tb-list .dv-tb-item .dv-tb-btns {
+  max-width: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition:
+    max-width 0.2s var(--dv-ease-out),
+    opacity 0.14s;
+}
+
+.dv-tb-list .dv-tb-item:is(:hover, :focus-within) .dv-tb-btns {
+  max-width: 100px;
+  opacity: 1;
+}
+
+.dv-ai-select {
+  max-width: 240px;
+}
+
+/* ------------------------------------------------------------------ comments */
+
+.dv-cm-card {
+  border-radius: 10px;
+  padding: 10px 12px;
+  gap: 7px;
+  transition:
+    border-color 0.14s,
+    background-color 0.14s,
+    box-shadow 0.14s;
+}
+
+.dv-cm-card.dv-cm-active {
+  box-shadow: 0 0 0 1px var(--vscode-focusBorder);
+}
+
+.dv-cm-actions {
+  max-width: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition:
+    max-width 0.2s var(--dv-ease-out),
+    opacity 0.14s;
+}
+
+.dv-cm-card:is(:hover, :focus-within, .dv-cm-active) .dv-cm-actions {
+  max-width: 60px;
+}
+
+.dv-cm-target {
+  padding: 3px 8px;
+  border-left-width: 2px;
+  border-radius: 0 5px 5px 0;
+  background: var(--dv-track);
+}
+
+.dv-float-editor {
+  border-color: var(--vscode-menu-border, var(--dv-border));
+  border-radius: 13px;
+  padding: 10px;
+  box-shadow: var(--dv-elevation);
+  transition:
+    opacity 0.14s,
+    scale 0.18s var(--dv-ease-out);
+}
+
+.dv-float-head {
+  padding: 0 3px;
+}
+
+@starting-style {
+  .dv-float-editor {
+    opacity: 0;
+    scale: 0.97;
+  }
+}
+
+/* ------------------------------------------------------------------ assistant */
+
+.dv-ai-card {
+  gap: 10px;
+}
+
+.dv-ai-provider-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding-right: 4px;
+}
+
+.dv-ai-provider-pill > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dv-ai-pill-chevron {
+  flex: none;
+  display: flex;
+}
+
+.dv-ai-pill-chevron svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* ------------------------------------------------------------------ scrollbars */
+
+@supports (scrollbar-width: thin) {
+  :is(.dv-st-content, .dv-menu, .dv-pal-list, .dv-ol-list, .dv-cm-list, .dv-modal-body, .dv-ai-output, .sheet-chart-table) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--vscode-scrollbarSlider-background, rgba(128, 128, 128, 0.4)) transparent;
+  }
+}

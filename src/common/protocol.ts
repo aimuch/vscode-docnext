@@ -1,10 +1,11 @@
 // Message contract between the extension host and the webviews. Everything here must be
 // structured-cloneable (and JSON-serialisable apart from Uint8Array, which the dev
 // harness encodes as base64).
+import type { DiagramKind } from './diagrams';
 import type { DocumentDiffReport } from './docDiff';
 import type { StringKey } from './strings';
 
-export type ViewerKind = 'markdown' | 'sheet' | 'docx' | 'pdf' | 'pptx' | 'text' | 'image' | 'epub' | 'archive' | 'media';
+export type ViewerKind = 'markdown' | 'sheet' | 'docx' | 'pdf' | 'pptx' | 'text' | 'image' | 'epub' | 'archive' | 'media' | 'diagram';
 export type ImageExportFormat = 'png' | 'jpg' | 'webp' | 'bmp' | 'ico';
 export type AnnotationExportFormat = 'yolo' | 'coco' | 'labelme';
 
@@ -526,6 +527,8 @@ export type HostMessage =
       byteLength?: number;
       siblingIndex?: number;
       siblingCount?: number;
+      /** Image: a draw.io export whose embedded diagram can be shown instead. */
+      hasDiagram?: boolean;
       initialPage?: number;
     }
   | { type: 'comments'; comments: DocComment[]; docxParagraphs?: string[]; pptxNotes?: string[] }
@@ -564,9 +567,15 @@ export type HostMessage =
   | { type: 'fileState'; isDefault?: boolean; ext: string; history: boolean }
   | { type: 'aiSettings'; settings: AiSettingsSnapshot; models?: string[] }
   | { type: 'aiOpen' }
+  /** Open the quick actions palette. */
+  | { type: 'quickActions' }
   | { type: 'aiStream'; requestId: number; text: string; model?: string; done: boolean; error?: string }
   | { type: 'diffReport'; report: DocumentDiffReport }
   | { type: 'media'; name: string; src: string; mediaKind: 'audio' | 'video'; ext: string; byteLength: number }
+  /** Diagram source to draw. `fromImage`: extracted from a draw.io SVG/PNG export. */
+  | { type: 'diagram'; kind: DiagramKind; source: string; fromImage?: boolean }
+  /** Diagram files on disk changed: redraw what refers to them. */
+  | { type: 'diagramFiles' }
   | { type: 'error'; message: string };
 
 export type WebviewMessage =
@@ -606,6 +615,8 @@ export type WebviewMessage =
   | { type: 'convert'; index: number; format: 'csv' | 'tsv' | 'xlsx' | 'jsonl' }
   /** JSONL: replace an entire record object (from the Record JSON Inspector) at 0-based `recordIndex`. */
   | { type: 'editJsonlRecord'; recordIndex: number; jsonText: string }
+  /** draw.io SVG/PNG export: switch between the picture and its embedded diagram. */
+  | { type: 'imageView'; as: 'image' | 'diagram' }
   /** Image: step to previous/next sibling image in the same directory (`[` / `]`). */
   | { type: 'stepFolderImage'; delta: -1 | 1 }
   /** Office (.docx / .pptx): convert document content to a clean Markdown `.md` file. */

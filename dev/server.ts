@@ -16,6 +16,8 @@ import {
   type ViewerKind,
   type WebviewMessage,
 } from '../src/common/protocol';
+import { diagramKindForFile, isDrawioImage } from '../src/common/diagrams';
+import { drawioFromImage } from '../src/common/drawioEmbed';
 import { renderShell } from '../src/common/shell';
 import type { Lang } from '../src/common/strings';
 import { applyEdits } from '../src/host/csv/csvParser';
@@ -49,10 +51,13 @@ const MIME: Record<string, string> = {
 
 function kindFor(
   file: string,
-): { kind: ViewerKind; engine: 'markdown' | 'csv' | 'jsonl' | 'excel' | 'office' | 'binary' | 'doc' | 'epub' | 'archive' } | undefined {
+): { kind: ViewerKind; engine: 'markdown' | 'csv' | 'jsonl' | 'excel' | 'office' | 'binary' | 'doc' | 'epub' | 'archive' | 'diagram' } | undefined {
   const lower = file.toLowerCase();
   if (lower.endsWith('.tar.gz')) {
     return { kind: 'archive', engine: 'archive' };
+  }
+  if (diagramKindForFile(file) || isDrawioImage(file)) {
+    return { kind: 'diagram', engine: 'diagram' };
   }
   switch (extname(file).toLowerCase()) {
     case '.md':
@@ -160,6 +165,21 @@ function createSession(file: string): Session {
           return [{ type: 'render', ...renderer.render(source), source }];
         }
         return [];
+      },
+    };
+  }
+
+  if (engine === 'diagram') {
+    return {
+      async handle(message) {
+        if (message.type !== 'ready') {
+          return [];
+        }
+        const fromImage = isDrawioImage(file);
+        const source = fromImage ? drawioFromImage(file, bytes()) : readFileSync(full, 'utf8');
+        return source === undefined
+          ? [{ type: 'error', message: 'No embedded diagram' }]
+          : [{ type: 'diagram', kind: diagramKindForFile(file) ?? 'drawio', source, fromImage }];
       },
     };
   }
@@ -524,7 +544,7 @@ const server = http.createServer(async (req, res) => {
         renderShell({
           config: { kind: kind.kind, assets: '/dist/webview', lang, appearance, toolbar },
           cspSource: "'self'",
-          baseHref: kind.kind === 'markdown' ? `/files/${dir}/` : undefined,
+          baseHref: kind.kind === 'markdown' || kind.kind === 'diagram' ? `/files/${dir}/` : undefined,
           bodyClass: dark ? 'vscode-dark' : 'vscode-light',
           extraHead: `<link rel="stylesheet" href="/dev/vscode-vars.css"><script src="/dev/mock.js"></script>`,
         }),

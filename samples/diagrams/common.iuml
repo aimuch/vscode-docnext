@@ -1,0 +1,4 @@
+@startuml
+skinparam shadowing false
+skinparam roundCorner 8
+@enduml

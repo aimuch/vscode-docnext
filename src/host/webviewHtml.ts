@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { diagramKindForFile, opensAsDiagram } from '../common/diagrams';
 import {
   normalizeToolbarConfig,
   type Appearance,
@@ -110,7 +111,7 @@ export function parentUri(uri: vscode.Uri): vscode.Uri {
   return vscode.Uri.joinPath(uri, '..');
 }
 
-/** Custom editor viewType for text-backed formats (Markdown, Text/Prompt/JSON, CSV/TSV, JSONL/NDJSON, SVG). */
+/** Custom editor viewType for text-backed formats (Markdown, Text/Prompt/JSON, CSV/TSV, JSONL/NDJSON, SVG, diagrams). */
 export function previewViewTypeFor(uri: vscode.Uri): string | undefined {
   const path = uri.path.toLowerCase();
   if (
@@ -132,6 +133,9 @@ export function previewViewTypeFor(uri: vscode.Uri): string | undefined {
   }
   if (path.endsWith('.svg')) {
     return 'docnext.image';
+  }
+  if (diagramKindForFile(path)) {
+    return opensAsDiagram(path) ? 'docnext.diagram' : 'docnext.diagramText';
   }
   return undefined;
 }
@@ -328,7 +332,7 @@ export function configureWebview(
   extensionUri: vscode.Uri,
   kind: ViewerKind,
   opts: { documentUri?: vscode.Uri; allowLocalFiles?: boolean; tracksSource?: boolean } = {},
-): void {
+): { setKind(kind: ViewerKind): void } {
   const { webview } = panel;
   const dist = vscode.Uri.joinPath(extensionUri, 'dist', 'webview');
   const roots = [dist];
@@ -351,7 +355,7 @@ export function configureWebview(
       view.lang = lang();
       webview.html = renderShell({
         config: {
-          kind,
+          kind: view.kind,
           assets: webview.asWebviewUri(dist).toString(),
           lang: view.lang,
           appearance: readAppearance(),
@@ -373,19 +377,36 @@ export function configureWebview(
     }
   });
   view.render();
+  return {
+    /** Reloads the panel as another viewer (a draw.io export as image or as diagram). */
+    setKind(next) {
+      if (next !== view.kind) {
+        view.kind = next;
+        view.render();
+      }
+    },
+  };
 }
 
 export function broadcastHostMessage(message: HostMessage): void {
   views.forEach((view) => void view.webview.postMessage(message));
 }
 
-export function openAiInActiveView(): boolean {
+function postToActiveView(message: HostMessage): boolean {
   const active = [...views].find((v) => v.panel.active) ?? [...views].find((v) => v.panel.visible);
   if (!active) {
     return false;
   }
-  void active.webview.postMessage({ type: 'aiOpen' } satisfies HostMessage);
+  void active.webview.postMessage(message);
   return true;
+}
+
+export function openAiInActiveView(): boolean {
+  return postToActiveView({ type: 'aiOpen' });
+}
+
+export function openQuickActionsInActiveView(): boolean {
+  return postToActiveView({ type: 'quickActions' });
 }
 
 /** Keeps every open view in sync with settings and with the editor layout. Call once on activation. */

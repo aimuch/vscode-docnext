@@ -35,6 +35,13 @@
     "zip",
     "image",
     "bbox",
+    "drawio",
+    "plantuml",
+    "uml",
+    "graphviz",
+    "excalidraw",
+    "mermaid",
+    "diagram",
     "sqlite",
     "parquet",
     "media",
@@ -144,6 +151,32 @@
         "priority": "default"
       },
       {
+        "viewType": "docnext.diagram",
+        "displayName": "%editor.diagram%",
+        "selector": [
+          { "filenamePattern": "*.drawio" },
+          { "filenamePattern": "*.dio" },
+          { "filenamePattern": "*.excalidraw" }
+        ],
+        "priority": "default"
+      },
+      {
+        "viewType": "docnext.diagramText",
+        "displayName": "%editor.diagram%",
+        "selector": [
+          { "filenamePattern": "*.puml" },
+          { "filenamePattern": "*.plantuml" },
+          { "filenamePattern": "*.pu" },
+          { "filenamePattern": "*.iuml" },
+          { "filenamePattern": "*.wsd" },
+          { "filenamePattern": "*.dot" },
+          { "filenamePattern": "*.gv" },
+          { "filenamePattern": "*.mmd" },
+          { "filenamePattern": "*.mermaid" }
+        ],
+        "priority": "option"
+      },
+      {
         "viewType": "docnext.image",
         "displayName": "%editor.image%",
         "selector": [
@@ -250,6 +283,10 @@
         "title": "%command.showHistory%"
       },
       {
+        "command": "docnext.quickActions",
+        "title": "%command.quickActions%"
+      },
+      {
         "command": "docnext.ai.openAssistant",
         "title": "%command.ai.openAssistant%",
         "icon": "$(sparkle)"
@@ -287,17 +324,17 @@
       "editor/title": [
         {
           "command": "docnext.showPreview",
-          "when": "!activeCustomEditorId && resourceExtname =~ /^\\.(md|markdown|txt|text|log|prompt|json|csv|tsv|jsonl|ndjson|svg)$/i",
+          "when": "!activeCustomEditorId && resourceExtname =~ /^\\.(md|markdown|txt|text|log|prompt|json|csv|tsv|jsonl|ndjson|svg|drawio|dio|excalidraw|puml|plantuml|pu|iuml|wsd|dot|gv|mmd|mermaid)$/i",
           "group": "navigation@-100"
         },
         {
           "command": "docnext.showPreviewToSide",
-          "when": "!activeCustomEditorId && resourceExtname =~ /^\\.(md|markdown|txt|text|log|prompt|json|csv|tsv|jsonl|ndjson|svg)$/i",
+          "when": "!activeCustomEditorId && resourceExtname =~ /^\\.(md|markdown|txt|text|log|prompt|json|csv|tsv|jsonl|ndjson|svg|drawio|dio|excalidraw|puml|plantuml|pu|iuml|wsd|dot|gv|mmd|mermaid)$/i",
           "group": "navigation@-99"
         },
         {
           "command": "docnext.showSource",
-          "when": "activeCustomEditorId == 'docnext.markdown' || activeCustomEditorId == 'docnext.csv' || activeCustomEditorId == 'docnext.jsonl' || (activeCustomEditorId == 'docnext.image' && resourceExtname =~ /^\\.svg$/i)",
+          "when": "activeCustomEditorId == 'docnext.markdown' || activeCustomEditorId == 'docnext.csv' || activeCustomEditorId == 'docnext.jsonl' || activeCustomEditorId == 'docnext.diagram' || activeCustomEditorId == 'docnext.diagramText' || (activeCustomEditorId == 'docnext.image' && resourceExtname =~ /^\\.svg$/i)",
           "group": "navigation@-100"
         }
       ],
@@ -316,27 +353,31 @@
       "explorer/context": [
         {
           "command": "docnext.showPreview",
-          "when": "resourceExtname =~ /^\\.(md|markdown|txt|text|log|prompt|json|csv|tsv|jsonl|ndjson|svg)$/i",
+          "when": "resourceExtname =~ /^\\.(md|markdown|txt|text|log|prompt|json|csv|tsv|jsonl|ndjson|svg|drawio|dio|excalidraw|puml|plantuml|pu|iuml|wsd|dot|gv|mmd|mermaid)$/i",
           "group": "navigation@90"
         },
         {
           "command": "docnext.showPreviewToSide",
-          "when": "resourceExtname =~ /^\\.(md|markdown|txt|text|log|prompt|json|csv|tsv|jsonl|ndjson|svg)$/i",
+          "when": "resourceExtname =~ /^\\.(md|markdown|txt|text|log|prompt|json|csv|tsv|jsonl|ndjson|svg|drawio|dio|excalidraw|puml|plantuml|pu|iuml|wsd|dot|gv|mmd|mermaid)$/i",
           "group": "navigation@91"
         }
       ],
       "commandPalette": [
         {
+          "command": "docnext.quickActions",
+          "when": "activeCustomEditorId =~ /^docnext\\./"
+        },
+        {
           "command": "docnext.showPreview",
-          "when": "resourceExtname =~ /^\\.(md|markdown|txt|text|log|prompt|json|csv|tsv|jsonl|ndjson|svg)$/i"
+          "when": "resourceExtname =~ /^\\.(md|markdown|txt|text|log|prompt|json|csv|tsv|jsonl|ndjson|svg|drawio|dio|excalidraw|puml|plantuml|pu|iuml|wsd|dot|gv|mmd|mermaid)$/i"
         },
         {
           "command": "docnext.showPreviewToSide",
-          "when": "resourceExtname =~ /^\\.(md|markdown|txt|text|log|prompt|json|csv|tsv|jsonl|ndjson|svg)$/i"
+          "when": "resourceExtname =~ /^\\.(md|markdown|txt|text|log|prompt|json|csv|tsv|jsonl|ndjson|svg|drawio|dio|excalidraw|puml|plantuml|pu|iuml|wsd|dot|gv|mmd|mermaid)$/i"
         },
         {
           "command": "docnext.showSource",
-          "when": "activeCustomEditorId == 'docnext.markdown' || activeCustomEditorId == 'docnext.csv' || activeCustomEditorId == 'docnext.jsonl' || (activeCustomEditorId == 'docnext.image' && resourceExtname =~ /^\\.svg$/i)"
+          "when": "activeCustomEditorId == 'docnext.markdown' || activeCustomEditorId == 'docnext.csv' || activeCustomEditorId == 'docnext.jsonl' || activeCustomEditorId == 'docnext.diagram' || activeCustomEditorId == 'docnext.diagramText' || (activeCustomEditorId == 'docnext.image' && resourceExtname =~ /^\\.svg$/i)"
         },
         {
           "command": "docnext.showHistory",
@@ -636,14 +677,17 @@
     "package": "vsce package --no-dependencies"
   },
   "devDependencies": {
+    "@plantuml/core": "^1.2026.10",
     "@types/node": "^22.0.0",
     "@types/vscode": "~1.90.0",
+    "@viz-js/viz": "^3.32.0",
     "@vscode/markdown-it-katex": "^1.1.2",
     "@vscode/test-electron": "^3.1.0",
     "@vscode/vsce": "^4.1.1",
     "@xmldom/xmldom": "^0.9.12",
     "docx": "^9.15.3",
     "docx-preview": "^0.4.1",
+    "dompurify": "^3.5.1",
     "esbuild": "^0.28.2",
     "exceljs": "^4.4.0",
     "fflate": "^0.8.3",
@@ -656,8 +700,10 @@
     "morphdom": "^2.7.8",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.5.438",
+    "perfect-freehand": "^1.2.3",
     "pptx-preview": "^1.0.7",
     "pptxgenjs": "^4.0.1",
+    "roughjs": "^4.6.6",
     "typescript": "^5.6.0",
     "vitest": "^5.1.0",
     "word-extractor": "^1.0.4",

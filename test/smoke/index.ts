@@ -18,6 +18,13 @@ const CASES: [file: string, viewType: string][] = [
   ['paper.pdf', 'docnext.pdf'],
   ['slides.pptx', 'docnext.pptx'],
   ['assets/logo.svg', 'docnext.image'],
+  ['diagrams/architecture.drawio', 'docnext.diagram'],
+  ['diagrams/sketch.excalidraw', 'docnext.diagram'],
+  ['diagrams/uml.puml', 'docnext.diagramText'],
+  ['diagrams/pipeline.dot', 'docnext.diagramText'],
+  ['diagrams/states.mmd', 'docnext.diagramText'],
+  ['diagrams/exported.drawio.svg', 'docnext.image'],
+  ['diagrams/exported.drawio.png', 'docnext.image'],
 ];
 
 const TIMEOUT_MS = 45_000;

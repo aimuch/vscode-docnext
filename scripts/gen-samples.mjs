@@ -20,6 +20,7 @@ import ExcelJS from 'exceljs';
 import { PDFDocument, PDFHexString, PDFName, PDFNull, StandardFonts, rgb } from 'pdf-lib';
 import PptxGenJS from 'pptxgenjs';
 import * as XLSX from 'xlsx';
+import './gen-diagram-samples.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = join(root, 'samples');

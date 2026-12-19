@@ -447,8 +447,13 @@ export function createAiAssistant(opts: AiAssistantOptions): AiAssistantHandle {
   stopIcon.innerHTML = icons.stop;
   stopBtn.append(stopIcon, el('span', { text: t('aiStop') }));
 
-  const inputFooter = el('div', { class: 'dv-ai-input-row' }, [
-    el('span', { class: 'dv-ai-shortcut-hint', text: 'Ctrl/Cmd+Enter · ↑/↓' }),
+  const isMac = /Mac|iPhone|iPad/i.test(navigator.platform);
+  const inputFooter = el('div', { class: 'dv-group-foot' }, [
+    el('span', { class: 'dv-group-hint' }, [
+      el('kbd', { class: 'dv-kbd', text: isMac ? '⌘↵' : 'Ctrl+Enter' }),
+      el('kbd', { class: 'dv-kbd', text: '↑↓' }),
+      el('span', { text: t('aiHistoryHint') }),
+    ]),
     el('span', { class: 'dv-spacer' }),
     stopBtn,
     sendBtn,
@@ -478,7 +483,8 @@ export function createAiAssistant(opts: AiAssistantOptions): AiAssistantHandle {
   const applyWrap = el('div', { class: 'dv-ai-apply-bar' });
   applyWrap.hidden = true;
 
-  card.append(headerEl, chipsWrap, promptInput, inputFooter, statusLineEl, outputViewBar, outputPre, applyWrap);
+  const composer = el('div', { class: 'dv-group dv-ai-composer' }, [promptInput, inputFooter]);
+  card.append(headerEl, chipsWrap, composer, statusLineEl, outputViewBar, outputPre, applyWrap);
 
   // ---------------------------------------------------------------- Floating selection pill
 
@@ -566,7 +572,9 @@ export function createAiAssistant(opts: AiAssistantOptions): AiAssistantHandle {
     const { settings } = getAiSettings();
     const provider = settings?.provider ?? 'VS Code';
     const model = settings?.model || activeModelLabel;
-    providerPillBtn.textContent = model ? `${provider} · ${model} ▾` : `${provider} ▾`;
+    const chevron = el('span', { class: 'dv-ai-pill-chevron' });
+    chevron.innerHTML = icons.chevronDown;
+    providerPillBtn.replaceChildren(el('span', { text: model ? `${provider} · ${model}` : provider }), chevron);
   }
 
   function renderChips(): void {
@@ -951,7 +959,7 @@ export function createAiAssistant(opts: AiAssistantOptions): AiAssistantHandle {
 
   const onWindowKeyDown = (e: KeyboardEvent) => {
     if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'i') {
-      if (document.querySelector('.dv-present-overlay:not([hidden]), .md-lightbox:not([hidden])')) {
+      if (document.querySelector('.dv-present-overlay:not([hidden]), .dv-lightbox:not([hidden])')) {
         return;
       }
       e.preventDefault();

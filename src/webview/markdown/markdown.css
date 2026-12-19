@@ -264,7 +264,7 @@ body[data-theme='paper'] .markdown-body h2 {
 .markdown-body pre,
 .markdown-body table,
 .markdown-body dl,
-.markdown-body .mermaid {
+.markdown-body .md-diagram {
   margin: 0 0 1em;
 }
 
@@ -548,24 +548,67 @@ body {
   padding: 2px 0;
 }
 
-.markdown-body .mermaid {
+.markdown-body .md-diagram {
+  display: block;
   position: relative;
   text-align: center;
-  overflow-x: auto;
   cursor: zoom-in;
+  /* Scrolls sideways when a wide diagram would otherwise shrink until it is unreadable. */
+  overflow-x: auto;
 }
 
-.md-mermaid-expand {
+.markdown-body .md-diagram > svg {
+  display: inline-block;
+  max-width: 100%;
+  height: auto;
+  vertical-align: top;
+}
+
+.markdown-body .md-diagram.md-diagram-sheet {
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  padding: 12px;
+  border-radius: 6px;
+}
+
+.markdown-body .md-diagram.md-diagram-loading {
+  min-height: 48px;
+  color: var(--md-muted);
+}
+
+/* Room for the page button, so it never covers the drawing. */
+.markdown-body .md-diagram.md-diagram-multi {
+  padding-top: 36px;
+}
+
+.markdown-body .md-diagram.md-diagram-multi .md-diagram-tools {
+  margin-top: -36px;
+}
+
+.md-diagram-tools {
+  position: sticky;
+  float: right;
+  right: 6px;
+  width: 0;
+  height: 0;
+  z-index: 1;
+}
+
+.md-diagram-tools > .md-diagram-expand {
   position: absolute;
   top: 6px;
-  right: 6px;
-  width: 26px;
+  right: 0;
   height: 26px;
-  padding: 0;
+  min-width: 26px;
+  padding: 0 5px;
+  gap: 5px;
   border-radius: 5px;
   border: 1px solid var(--md-border);
   background: var(--md-bg);
   color: var(--md-muted);
+  font: 11px/1 system-ui, sans-serif;
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -574,29 +617,33 @@ body {
   transition: opacity 0.12s;
 }
 
-.markdown-body .mermaid:hover .md-mermaid-expand,
-.md-mermaid-expand:focus-visible {
+/* More pages are only reachable from here, so that button is always visible. */
+.markdown-body .md-diagram:hover .md-diagram-expand,
+.md-diagram-expand:focus-visible,
+.md-diagram-expand.md-diagram-paged {
   opacity: 1;
 }
 
-.markdown-body .mermaid > pre {
+.markdown-body .md-diagram > pre {
   text-align: left;
 }
 
-.markdown-body .mermaid.mermaid-error {
+.markdown-body .md-diagram.md-diagram-error {
   text-align: left;
+  cursor: auto;
   border: 1px solid var(--vscode-inputValidation-errorBorder, #d33);
   border-radius: 6px;
   padding: 8px 12px;
 }
 
-.markdown-body .mermaid-error-title {
+.markdown-body .md-diagram-error-title {
+  display: block;
   color: var(--vscode-errorForeground, #d33);
   font-weight: 600;
   margin-bottom: 6px;
 }
 
-.markdown-body .mermaid.mermaid-error pre {
+.markdown-body .md-diagram.md-diagram-error pre {
   margin: 0;
   white-space: pre-wrap;
 }
@@ -814,43 +861,7 @@ body[data-theme='paper'].dv-dark .hljs-string {
   outline-offset: -1px;
 }
 
-/* ------------------------------------------------------------------ Mermaid Lightbox & Slide Deck */
-
-.md-lightbox {
-  position: fixed;
-  inset: 0;
-  z-index: 480;
-  background: rgba(9, 9, 11, 0.92);
-  backdrop-filter: blur(6px);
-  display: flex;
-  flex-direction: column;
-}
-
-.md-lightbox[hidden] {
-  display: none;
-}
-
-.md-lightbox-stage {
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: grab;
-}
-
-.md-lightbox-stage:active {
-  cursor: grabbing;
-}
-
-.md-lightbox-svg {
-  transform-origin: center center;
-  padding: 28px;
-  border-radius: 10px;
-  background: var(--md-bg);
-  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
-}
+/* ------------------------------------------------------------------ Slide Deck */
 
 .md-slide-overlay {
   padding: 32px 40px 80px;

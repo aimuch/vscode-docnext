@@ -49,7 +49,7 @@ describe('MarkdownRenderer', () => {
   it('emits a placeholder for mermaid diagrams', () => {
     const { html } = renderer.render('```mermaid\ngraph LR\n  A["x"] --> B\n```\n');
     expect(html).toContain(
-      '<div class="mermaid" data-line="0" data-line-end="4" data-src="graph LR\n  A[&quot;x&quot;] --&gt; B\n">',
+      '<div class="md-diagram" data-kind="mermaid" data-line="0" data-line-end="4" data-src="graph LR\n  A[&quot;x&quot;] --&gt; B\n">',
     );
     expect(html).not.toContain('hljs');
   });

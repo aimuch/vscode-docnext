@@ -45,7 +45,7 @@ export async function exportMarkdown(extensionUri: vscode.Uri, docUri: vscode.Ur
   const docDir = parentUri(docUri);
   const wsRoot = vscode.workspace.getWorkspaceFolder(docUri)?.uri ?? docDir;
   const allowedRoots = [docDir, ...(vscode.workspace.workspaceFolders?.map((f) => f.uri) ?? [])];
-  const sanitized = sanitizeExportHtml(request.html);
+  const sanitized = sanitizeExportHtml(request.html, { allowSvgImageData: true });
   const body = await inlineImages(sanitized, async (path) => {
     try {
       const resolved = path.startsWith('/')

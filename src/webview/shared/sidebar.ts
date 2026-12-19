@@ -1,6 +1,9 @@
 // Collapsible navigation sidebar (optionally tabbed) and the outline tree shown in it.
 import { el, getState, setState, t } from './api';
+import { emptyState } from './empty';
 import { icons } from './icons';
+import { addPaletteProvider } from './palette';
+import { slidingThumb } from './thumb';
 import { iconButton, toggleButton } from './ui';
 
 interface PersistedState {
@@ -70,6 +73,7 @@ export class Sidebar {
         this.tabButtons.get(next)?.focus();
       });
       tablist.append(collapseBtn);
+      slidingThumb(tablist, 'dv-tab-thumb');
       this.node.append(tablist);
     } else {
       const head = el('div', { class: 'dv-side-head' }, [
@@ -253,9 +257,20 @@ export class Outline {
     this.list = el('div', { class: 'dv-ol-list' });
     const head = el('div', { class: 'dv-ol-head' }, [
       this.count,
-      ...(opts.onReorder ? [el('span', { class: 'dv-st-muted', text: t('mdReorderHint'), title: t('mdReorderHint') })] : []),
+      ...(opts.onReorder ? [el('span', { class: 'dv-ol-hint', text: t('mdReorderHint'), title: t('mdReorderHint') })] : []),
     ]);
     this.node = el('div', { class: 'dv-ol' }, opts.showFilter === false ? [head, this.list] : [head, search, this.list]);
+    // Every heading can be reached by typing its name into quick actions.
+    addPaletteProvider(() =>
+      this.nodes.map(({ item }) => ({
+        id: `heading:${item.key}`,
+        label: item.text,
+        group: t('toc'),
+        icon: icons.right,
+        searchOnly: true,
+        run: () => this.onSelect(item.key),
+      })),
+    );
   }
 
   setItems(items: OutlineItem[]): void {
@@ -335,7 +350,7 @@ export class Outline {
     }
     this.list.replaceChildren(...this.nodes.map((n) => n.row));
     if (!items.length) {
-      this.list.append(el('div', { class: 'dv-ol-empty', text: this.opts.emptyText ?? t('tocEmpty') }));
+      this.list.append(emptyState({ icon: 'outline', title: this.opts.emptyText ?? t('tocEmpty'), className: 'dv-ol-empty' }));
     }
     this.count.textContent = (this.opts.countText ?? ((n: number) => t('headingCount', n)))(items.length);
     this.nodes.forEach((n) => this.paintChevron(n));
@@ -407,7 +422,7 @@ export class Outline {
     }
     this.list.querySelector('.dv-ol-nomatch')?.remove();
     if (query && !visible && this.nodes.length) {
-      this.list.append(el('div', { class: 'dv-ol-empty dv-ol-nomatch', text: t('noMatch') }));
+      this.list.append(emptyState({ icon: 'searchX', title: t('noMatch'), className: 'dv-ol-empty dv-ol-nomatch' }));
     }
   }
 

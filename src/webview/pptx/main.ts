@@ -1,6 +1,7 @@
 import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate';
 import { init } from 'pptx-preview';
 import '../shared/base.css';
+import '../shared/overlays.css';
 import '../shared/office-fonts.css';
 import './pptx.css';
 import type { DocComment } from '../../common/protocol';

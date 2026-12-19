@@ -1,5 +1,6 @@
 import { renderAsync } from 'docx-preview';
 import '../shared/base.css';
+import '../shared/overlays.css';
 import '../shared/office-fonts.css';
 import './docx.css';
 import type { DocComment } from '../../common/protocol';

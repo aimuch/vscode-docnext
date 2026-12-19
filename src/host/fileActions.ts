@@ -13,6 +13,15 @@ const VIEW_FOR_EXTENSION: Record<string, string> = {
   tsv: 'docnext.csv',
   jsonl: 'docnext.jsonl',
   ndjson: 'docnext.jsonl',
+  puml: 'docnext.diagramText',
+  plantuml: 'docnext.diagramText',
+  pu: 'docnext.diagramText',
+  iuml: 'docnext.diagramText',
+  wsd: 'docnext.diagramText',
+  dot: 'docnext.diagramText',
+  gv: 'docnext.diagramText',
+  mmd: 'docnext.diagramText',
+  mermaid: 'docnext.diagramText',
 };
 
 export function extensionOf(uri: vscode.Uri): string {

@@ -2,6 +2,7 @@
 // keyboard shortcuts, editable timestamped bookmarks, CORS-safe playback fallback,
 // and video frame capture to Image Inspector.
 import '../shared/base.css';
+import '../shared/overlays.css';
 import './media.css';
 import { app, el, onMessage, post, showStatus, t } from '../shared/api';
 import { getFileState } from '../shared/fileState';

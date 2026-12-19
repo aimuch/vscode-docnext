@@ -1,0 +1,2 @@
+# Third-party files shipped byte for byte.
+vendor/** -text linguist-vendored

@@ -6,6 +6,7 @@ import { ArchivePreviewProvider } from './host/archive/provider';
 import { BinaryPreviewProvider } from './host/binaryPreviewProvider';
 import { CsvEditorProvider } from './host/csv/provider';
 import { DatabasePreviewProvider } from './host/database/provider';
+import { DiagramPreviewProvider } from './host/diagram/provider';
 import { EpubPreviewProvider } from './host/epub/provider';
 import { ExcelEditorProvider } from './host/excel/provider';
 import { initHistory, listVersions, showHistory, watchTextSaves } from './host/history';
@@ -19,6 +20,7 @@ import {
   broadcastHostMessage,
   dispatchToView,
   openAiInActiveView,
+  openQuickActionsInActiveView,
   openSinglePreview,
   openSingleSource,
   openSplitPreview,
@@ -57,6 +59,9 @@ export function activate(context: vscode.ExtensionContext): {
         webviewOptions,
         supportsMultipleEditorsPerDocument: false,
       }),
+    ),
+    ...DiagramPreviewProvider.viewTypes.map((viewType) =>
+      vscode.window.registerCustomEditorProvider(viewType, new DiagramPreviewProvider(context), { webviewOptions }),
     ),
     ...OfficeEditorProvider.viewTypes.map((viewType) =>
       vscode.window.registerCustomEditorProvider(viewType, new OfficeEditorProvider(context), {
@@ -120,6 +125,7 @@ export function activate(context: vscode.ExtensionContext): {
         await openSingleSource(target);
       }
     }),
+    vscode.commands.registerCommand('docnext.quickActions', () => openQuickActionsInActiveView()),
     vscode.commands.registerCommand('docnext.ai.openAssistant', async () => {
       if (!openAiInActiveView()) {
         const target = activeResource();

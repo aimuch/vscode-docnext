@@ -16,11 +16,14 @@ Preview common document formats inside VS Code and edit spreadsheets in place. *
 | Word（旧版） | `.doc` | 单击即预览 | **仅文字**，支持缩放、`Ctrl/Cmd+F` 全文搜索、导出 `.md`、字数段落统计与调用本地 Office/WPS 打开 |
 | PDF | `.pdf` | 单击即预览 | 翻页、页面重组（`90°` 旋转写回保存、删除页、缩略图重排、提取页码范围、合并 PDF）、**添加自由文字框、手写/PNG 印章签名、全页斜向水印与自动页码**、跨行多段精准划词高亮与摘录批注、**AI 批注汇总与 Agent 全文文本提取** |
 | PowerPoint | `.pptx` | 单击即预览 | 原生画幅比例、一键导出整份幻灯片 + 备注为 Markdown（`.md`）、**版本差异对比 Diff**、演讲者备注栏与 `F5` 全屏放映提词器浮窗 + 激光笔、全文搜索、双击文本框改字、标准幻灯片批注与 AI 批注汇总 |
+| 图表 | `.drawio` `.dio` `.excalidraw` / `.puml` `.plantuml` `.pu` `.iuml` `.wsd` `.dot` `.gv` `.mmd` `.mermaid` | `.drawio` `.dio` `.excalidraw` 单击即预览，其余用标题栏预览按钮 | draw.io（含多页、UML、AWS / Cisco / BPMN 等图标）、PlantUML、Graphviz、Excalidraw、Mermaid **全部内置离线渲染，无需安装其他插件、Java 或联网**；缩放平移、深浅色自适应、分栏实时预览、导出 SVG / 2× PNG。`.drawio.svg` / `.drawio.png` 直接显示内嵌的原始图表，可切回图片工具。Markdown 中支持 ` ```drawio `、` ```plantuml `、` ```dot `、` ```excalidraw ` 代码块和 `![](图.drawio#page=2)` 引用 |
 | 图片编辑与视觉标注 | `.png` `.jpg` `.jpeg` `.webp` `.gif` `.bmp` `.svg` `.ico` `.avif` | 单击即预览（`.svg` 支持分栏源码实时同步） | 15×11 放大镜取色、EXIF / PNG DPI / AI Prompt 元数据检视、**AI 多模态视觉理解（OCR 提取、图表转表格、BBox 描述）**、`[` / `]` 同目录数据集翻图与 YOLO/COCO 标注、视觉对比 Diff、涂鸦与马赛克画笔、旋转/翻转/缩放/裁剪及格式互转 |
 | SQLite / Parquet | `.sqlite` `.sqlite3` `.db` `.parquet` | 单击即预览 | **零原生依赖纯离线直读** SQLite 多表与 Parquet 列式数据集，直接复用虚拟化网格（支持排序、筛选、图表、透视汇总、AI 洞察与导出 CSV/XLSX/JSONL） |
 | 音视频播放 | `.mp3` `.wav` `.ogg` `.m4a` `.flac` `.mp4` `.webm` `.mov` | 单击即预览 | 内置倍速（`0.5×–2×`）、循环、音频实时频谱可视化、快捷键（`Space`/`←`/`→`/`M`/`B`）、**时间戳笔记打点与导出 Markdown**、**视频截帧直达图片检查器** |
 | EPUB 电子书 | `.epub` | 单击即预览 | 纯离线解析 EPUB 2/3 目录、跨章超链接与内嵌图片，共享编辑器/GitHub/纸张/学术主题、自适应页宽与字号/行高自定义、导出整书 Markdown（`.md`）、缩放与全文搜索 |
 | 压缩包检视 | `.zip` `.vsix` `.whl` `.jar` `.apk` `.nupkg` `.tar` `.tar.gz` `.tgz` | 单击即预览 | 免解压秒读目录树（含 GNU LongLink / PAX 长路径与防炸弹保护）、分栏直接预览内部代码/文本/SVG/图片、双击免弹窗直开、一键整包安全解压 |
+
+**快速操作**：在任意预览里按 `Ctrl/Cmd+Shift+K`（或点顶栏的 ⌘ 图标），可搜索并执行当前视图的所有功能、设置，也能直接跳到某个标题。
 
 Markdown 与 CSV 默认仍以文本打开，和 VS Code 自带预览的习惯一致：点编辑器右上角的预览图标，或在命令面板运行 **DocNext：在侧边打开预览**。想让 CSV 默认用表格打开，可在设置里加：
 
@@ -171,9 +174,12 @@ npm run package     # 生成 .vsix
 | Word (legacy) | `.doc` | on click | **text only**, with zoom, `Ctrl/Cmd+F` search, **export as `.md`**, word/paragraph stats & open in system app |
 | PDF | `.pdf` | on click | page restructuring (`90°` rotation, delete/reorder/extract/merge), multi-quad per-line `/Highlight` & quote comments, rotation-aware ISO 32000 box/pin annotations & Markdown comment export |
 | PowerPoint | `.pptx` | on click | native slide aspect ratio, **one-click Export to Markdown (`.md`)**, Speaker Notes & `F5` fullscreen teleprompter + virtual laser pointer, cross-slide search, shape text editing & OOXML comments |
+| Diagrams | `.drawio` `.dio` `.excalidraw` / `.puml` `.plantuml` `.pu` `.iuml` `.wsd` `.dot` `.gv` `.mmd` `.mermaid` | `.drawio` `.dio` `.excalidraw` on click, the others via the preview button | draw.io (multi-page, UML, AWS / Cisco / BPMN stencils), PlantUML, Graphviz, Excalidraw and Mermaid, **all rendered offline by bundled engines: no other extension, Java or network needed**; pan & zoom, light/dark aware, live split preview, SVG / 2× PNG export. `.drawio.svg` / `.drawio.png` show their embedded diagram (switchable to the image tools). Markdown supports ` ```drawio `, ` ```plantuml `, ` ```dot `, ` ```excalidraw ` blocks and `![](file.drawio#page=2)` |
 | Images | `.png` `.jpg` `.jpeg` `.webp` `.gif` `.bmp` `.svg` `.ico` `.avif` | on click (`.svg` live-syncs split source) | 15×11 pixel loupe, **EXIF / PNG DPI / AI prompt metadata inspector**, **`[` / `]` folder dataset stepping & sibling YOLO/COCO auto-load**, Image Diff, markup & mosaic brush, rotate/flip/resize/crop & format conversion |
 | EPUB Books | `.epub` | on click | offline EPUB 2/3 TOC, cross-chapter links & embedded images with DocNext themes, fluid width, **Export to Markdown (`.md`)**, zoom & search |
 | Archives | `.zip` `.vsix` `.whl` `.jar` `.apk` `.nupkg` `.tar` `.tar.gz` `.tgz` | on click | instant directory tree (GNU LongLink / PAX + zip-bomb & Zip-Slip guards), inline code/SVG/image preview, **double-click zero-dialog open** & Extract All |
+
+**Quick actions**: press `Ctrl/Cmd+Shift+K` in any preview (or click the ⌘ icon in the toolbar) to search and run every action and setting of the current view, or jump to a heading.
 
 Markdown and CSV keep opening as text; use the preview icon in the editor title or **DocNext: Open Preview to the Side**. Use **Reopen Editor With…** to switch any file between DocNext and the text editor.
 

@@ -3,6 +3,7 @@ import type { DocumentDiffReport } from '../../common/docDiff';
 import { diffInlineText } from '../../common/textDiff';
 import { el, t } from './api';
 import { openAccessibleModal } from './modal';
+import { emptyState } from './empty';
 
 export function openDiffModal(report: DocumentDiffReport): void {
   const summaryEl = el('div', {
@@ -15,7 +16,7 @@ export function openDiffModal(report: DocumentDiffReport): void {
   const totalDiffs = report.addedCount + report.removedCount + report.changedCount;
 
   if (totalDiffs === 0) {
-    bodyNodes.push(el('div', { class: 'dv-status', text: t('diffNoChanges') }));
+    bodyNodes.push(emptyState({ icon: 'check', title: t('diffNoChanges') }));
   } else if (report.kind === 'cells' && report.cells?.length) {
     const tbody = el('tbody');
     // Limit synchronous inline diffing to first 500 rows for smooth rendering; show plain cells beyond that.

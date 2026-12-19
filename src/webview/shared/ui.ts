@@ -18,12 +18,18 @@ import {
   mdWidthToggle,
   onAppearanceChange,
   schemeToolbarGroup,
+  themeCommands,
   themeToolbarButton,
   updateAppearance,
 } from './appearance';
 import { onFileState } from './fileState';
+import { flipRows } from './flip';
 import { icons, type IconName } from './icons';
 import { overlayStack } from './overlayStack';
+import { addPaletteProvider, installPaletteShortcut, openPalette, PALETTE_KEYS, type PaletteCommand } from './palette';
+import { slidingThumb } from './thumb';
+import { showToast } from './toast';
+import { installTooltips, tooltipText } from './tooltip';
 
 export function iconButton(icon: IconName, title: string, onClick: () => void): HTMLButtonElement {
   const b = el('button', { class: 'dv-btn dv-icon-btn', title });
@@ -114,6 +120,7 @@ export function segmented<T extends string>(
     },
   };
   seg.set(initial);
+  slidingThumb(node, 'dv-seg-thumb');
   return seg;
 }
 
@@ -129,7 +136,7 @@ export interface NoticeBanner {
   node: HTMLElement;
   /** Sets or clears the standing informational message (hidden when dismissed or disabled). */
   setInfo(text: string): void;
-  /** Shows a temporary warning for `ms`, even if the standing banner was dismissed. */
+  /** Shows a temporary message for `ms` as a toast, so the content does not move. */
   flash(text: string, ms?: number): void;
 }
 
@@ -139,8 +146,6 @@ export interface NoticeBanner {
  */
 export function noticeBanner(initialInfo = ''): NoticeBanner {
   let infoText = initialInfo;
-  let flashText = '';
-  let flashTimer: ReturnType<typeof setTimeout> | undefined;
   let dismissed = getState<{ noticeDismissed?: boolean }>()?.noticeDismissed === true;
   let lastGlobalShow = getAppearance().showNotices;
 
@@ -148,13 +153,8 @@ export function noticeBanner(initialInfo = ''): NoticeBanner {
   const muteBtn = el('button', { class: 'dv-notice-mute', text: t('dontShowAgain') });
   muteBtn.type = 'button';
   const closeBtn = iconButton('close', t('close'), () => {
-    if (flashText) {
-      clearTimeout(flashTimer);
-      flashText = '';
-    } else {
-      dismissed = true;
-      setState({ ...(getState<Record<string, unknown>>() ?? {}), noticeDismissed: true });
-    }
+    dismissed = true;
+    setState({ ...(getState<Record<string, unknown>>() ?? {}), noticeDismissed: true });
     sync();
   });
   closeBtn.classList.add('dv-notice-close');
@@ -162,13 +162,8 @@ export function noticeBanner(initialInfo = ''): NoticeBanner {
   const node = el('div', { class: 'dv-notice' }, [textEl, muteBtn, closeBtn]);
 
   function sync() {
-    if (flashText) {
-      textEl.textContent = flashText;
-      muteBtn.hidden = true;
-      node.hidden = false;
-    } else if (infoText && !dismissed && getAppearance().showNotices) {
+    if (infoText && !dismissed && getAppearance().showNotices) {
       textEl.textContent = infoText;
-      muteBtn.hidden = false;
       node.hidden = false;
     } else {
       node.hidden = true;
@@ -198,13 +193,7 @@ export function noticeBanner(initialInfo = ''): NoticeBanner {
       sync();
     },
     flash(text: string, ms = 3500) {
-      flashText = text;
-      clearTimeout(flashTimer);
-      sync();
-      flashTimer = setTimeout(() => {
-        flashText = '';
-        sync();
-      }, ms);
+      showToast(text, { duration: ms });
     },
   };
 }
@@ -230,6 +219,8 @@ export interface MenuItem {
 }
 
 let moreMenuSeq = 0;
+/** Items behind each menu button, so quick actions can offer them directly. */
+const menuItems = new WeakMap<HTMLElement, (MenuItem | '-')[]>();
 
 /** A compact button with a drop-down menu of actions. Items are re-evaluated on every open. */
 export function moreMenu(
@@ -349,6 +340,7 @@ export function moreMenu(
     }
   });
   document.body.append(menu);
+  menuItems.set(button, items);
   return button;
 }
 
@@ -395,7 +387,9 @@ export function setToolbarConfig(next: ToolbarConfig, notifyHost = true): void {
 }
 
 onMessage((message) => {
-  if (message.type === 'toolbar') {
+  if (message.type === 'quickActions') {
+    openPalette();
+  } else if (message.type === 'toolbar') {
     currentToolbar = normalizeToolbarConfig(message.toolbar);
     toolbarListeners.forEach((l) => l(currentToolbar));
   }
@@ -574,6 +568,10 @@ export function customToolbar(opts: CustomToolbarOptions): CustomToolbar {
   gearBtn.setAttribute('aria-haspopup', 'dialog');
   gearBtn.setAttribute('aria-expanded', 'false');
 
+  const quickBtn = iconButton('command', `${t('quickActions')} (${PALETTE_KEYS})`, openPalette);
+  quickBtn.classList.add('dv-quick-btn');
+  quickBtn.setAttribute('aria-haspopup', 'dialog');
+
   const rightSep = divider();
   const overflowPop = el('div', { class: 'dv-menu dv-overflow-popover' });
   overflowPop.setAttribute('role', 'dialog');
@@ -638,6 +636,7 @@ export function customToolbar(opts: CustomToolbarOptions): CustomToolbar {
     rightZone,
     overflowBtn,
     rightSep,
+    quickBtn,
     gearBtn,
   ]);
 
@@ -671,7 +670,11 @@ export function customToolbar(opts: CustomToolbarOptions): CustomToolbar {
     if (!bar.isConnected || bar.clientWidth <= 0) {
       return;
     }
-    if (bar.scrollWidth <= bar.clientWidth + 2) {
+    // The last button has to keep its distance from the edge, which scrollWidth alone misses.
+    const overflows = () =>
+      bar.scrollWidth > bar.clientWidth ||
+      gearBtn.getBoundingClientRect().right > bar.getBoundingClientRect().right - 9;
+    if (!overflows()) {
       return;
     }
     overflowBtn.hidden = false;
@@ -692,11 +695,12 @@ export function customToolbar(opts: CustomToolbarOptions): CustomToolbar {
     };
 
     let guard = 32;
-    while (bar.scrollWidth > bar.clientWidth + 2 && guard-- > 0) {
+    while (overflows() && guard-- > 0) {
       const popped = popFrom(leftZone, 1) ?? popFrom(rightZone, 0);
       if (!popped) {
         break;
       }
+      popped.dataset.label = slotTitle(popped.dataset.slot as ToolbarItemId);
       moved.unshift(popped);
     }
     if (!moved.length) {
@@ -774,6 +778,62 @@ export function customToolbar(opts: CustomToolbarOptions): CustomToolbar {
     closeBtn,
   ]);
   const contentEl = el('div', { class: 'dv-st-content' });
+
+  // Jump between sections; the highlighted one follows the scroll position.
+  const navEl = el('div', { class: 'dv-seg dv-seg-wide dv-st-nav' });
+  navEl.setAttribute('role', 'group');
+  navEl.setAttribute('aria-label', t('settings'));
+  const navButtons = new Map<string, HTMLButtonElement>();
+  for (const [id, label] of [
+    ['document', t('thisDocument')],
+    ['appearance', t('appearance')],
+    ['ai', t('aiAssistant')],
+    ['toolbar', t('settingsNavToolbar')],
+  ]) {
+    const b = el('button', { class: 'dv-seg-btn', text: label });
+    b.type = 'button';
+    b.dataset.nav = id;
+    b.addEventListener('click', () => goToSection(id));
+    navButtons.set(id, b);
+    navEl.append(b);
+  }
+  slidingThumb(navEl, 'dv-seg-thumb');
+  const NAV_INSET = 14;
+  /** While a click scrolls to its section, the ones it passes are not highlighted. */
+  let navTarget: string | undefined;
+  let navTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const markSection = (id: string) =>
+    navButtons.forEach((b, key) => b.setAttribute('aria-pressed', String(key === id)));
+  const sectionTop = (node: HTMLElement) => node.offsetTop - contentEl.offsetTop - NAV_INSET;
+
+  function goToSection(id: string): void {
+    const section = contentEl.querySelector<HTMLElement>(`[data-section="${id}"]`);
+    if (!section) {
+      return;
+    }
+    navTarget = id;
+    clearTimeout(navTimer);
+    navTimer = setTimeout(() => (navTarget = undefined), 700);
+    markSection(id);
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    contentEl.scrollTo({ top: sectionTop(section), behavior: calm ? 'auto' : 'smooth' });
+  }
+
+  function syncNav(): void {
+    if (navTarget) {
+      return;
+    }
+    const sections = [...contentEl.querySelectorAll<HTMLElement>('[data-section]')];
+    const atEnd = contentEl.scrollTop > 0 && contentEl.scrollTop + contentEl.clientHeight >= contentEl.scrollHeight - 2;
+    const current = atEnd
+      ? sections[sections.length - 1]
+      : (sections.filter((s) => sectionTop(s) <= contentEl.scrollTop + 40).pop() ?? sections[0]);
+    if (current) {
+      markSection(current.dataset.section!);
+    }
+  }
+  contentEl.addEventListener('scroll', syncNav, { passive: true });
   const openExtLink = el('button', { class: 'dv-st-link', text: t('openExtSettings') });
   openExtLink.type = 'button';
   openExtLink.addEventListener('click', () => post({ type: 'openSettings' }));
@@ -782,7 +842,7 @@ export function customToolbar(opts: CustomToolbarOptions): CustomToolbar {
     openExtLink,
   ]);
 
-  drawer.append(headerEl, contentEl, footerEl);
+  drawer.append(headerEl, navEl, contentEl, footerEl);
 
   let drawerOpen = false;
   let draggingId: ToolbarItemId | undefined;
@@ -1518,13 +1578,47 @@ export function customToolbar(opts: CustomToolbarOptions): CustomToolbar {
     }
 
     const docSection = buildDocumentSection();
-    contentEl.replaceChildren(
-      ...(docSection ? [docSection] : []),
-      ...buildAppearanceDrawerSections(),
-      buildAiProviderSection(),
-      buildToolbarSection(),
+    const appearanceSections = buildAppearanceDrawerSections();
+    const aiSection = buildAiProviderSection();
+    const toolbarSection = buildToolbarSection();
+    navButtons.get('document')!.hidden = !docSection;
+    for (const [node, id] of [
+      [docSection, 'document'],
+      [appearanceSections[0], 'appearance'],
+      [aiSection, 'ai'],
+      [toolbarSection, 'toolbar'],
+    ] as const) {
+      if (node) {
+        node.dataset.section = id;
+      }
+    }
+    const switches = () => [...contentEl.querySelectorAll<HTMLInputElement>('.dv-check input[type="checkbox"]')];
+    const labelOf = (box: HTMLInputElement) => box.closest('.dv-check')?.textContent ?? '';
+    const checkedBefore = new Map(switches().map((box) => [labelOf(box), box.checked]));
+    flipRows(
+      contentEl,
+      '.dv-tb-item, .dv-tb-pool-item',
+      (row) => row.dataset.docAction ?? row.dataset.slotId ?? '',
+      () => {
+        contentEl.replaceChildren(
+          ...(docSection ? [docSection] : []),
+          ...appearanceSections,
+          aiSection,
+          toolbarSection,
+        );
+        contentEl.scrollTop = scrollTop;
+      },
     );
-    contentEl.scrollTop = scrollTop;
+    syncNav();
+    // The controls are new elements: start flipped switches from their old side so they slide.
+    for (const box of switches()) {
+      const now = box.checked;
+      if (checkedBefore.get(labelOf(box)) === !now) {
+        box.checked = !now;
+        void box.offsetWidth;
+        box.checked = now;
+      }
+    }
 
     if (restoreSelector && restoreBtnIdx >= 0) {
       const container = contentEl.querySelector<HTMLElement>(restoreSelector);
@@ -1603,6 +1697,7 @@ export function customToolbar(opts: CustomToolbarOptions): CustomToolbar {
     closeOverflow();
     closeDrawer();
     ro?.disconnect();
+    removeProvider();
     unsubAi();
     toolbarListeners.delete(refresh);
     overflowPop.remove();
@@ -1610,6 +1705,83 @@ export function customToolbar(opts: CustomToolbarOptions): CustomToolbar {
     drawer.remove();
   }
 
+  /** Everything this toolbar offers, pinned or not, for the quick actions palette. */
+  function paletteCommands(): PaletteCommand[] {
+    const out: PaletteCommand[] = [];
+    orderedDocumentActions().forEach(({ key, item }) => {
+      out.push({
+        id: `doc:${key}`,
+        label: resolveMenuLabel(item),
+        group: t('thisDocument'),
+        icon: item.icon && icons[item.icon],
+        hint: item.hint,
+        keywords: key,
+        run: item.onClick,
+      });
+    });
+    for (const [slotId, { spec }] of slotMap) {
+      // The theme picker only makes sense next to its button; themes are listed on their own.
+      if (slotActionHandlers.has(slotId) || slotId === 'theme' || spec.visible?.() === false) {
+        continue;
+      }
+      const group = slotTitle(slotId);
+      const buttons = spec.nodes.flatMap((n) =>
+        n.hidden ? [] : n instanceof HTMLButtonElement ? [n] : [...n.querySelectorAll<HTMLButtonElement>('button')],
+      );
+      for (const button of buttons) {
+        if (button.disabled || button.hidden || button.closest('[hidden]')) {
+          continue;
+        }
+        const icon = button.querySelector('svg')?.outerHTML;
+        const text = tooltipText(button) || button.getAttribute('aria-label') || button.textContent?.trim() || '';
+        const items = menuItems.get(button);
+        if (items) {
+          for (const item of items) {
+            if (item !== '-' && item.visible?.() !== false) {
+              const label = resolveMenuLabel(item);
+              out.push({
+                id: `${slotId}:${label}`,
+                label,
+                group: text,
+                icon: item.icon ? icons[item.icon] : icon,
+                hint: item.hint,
+                keywords: item.id,
+                checked: item.checked?.(),
+                run: item.onClick,
+              });
+            }
+          }
+          continue;
+        }
+        const control = button.closest<HTMLElement>('.dv-seg');
+        out.push({
+          id: `${slotId}:${text}`,
+          label: control ? `${control.getAttribute('aria-label')}: ${text}` : text,
+          group,
+          icon,
+          keywords: slotId,
+          checked: button.getAttribute('aria-pressed') === 'true',
+          run: () => button.click(),
+        });
+      }
+    }
+    for (const option of opts.documentOptions ?? []) {
+      if (option.visible?.() !== false) {
+        const label = typeof option.label === 'function' ? option.label() : option.label;
+        const checked = option.checked();
+        out.push({ id: `opt:${label}`, label, group: t('thisDocument'), checked, run: () => option.onChange(!checked) });
+      }
+    }
+    if (config.kind === 'markdown' || config.kind === 'epub') {
+      out.push(...themeCommands());
+    }
+    out.push({ id: 'settings', label: t('settings'), group: t('thisDocument'), icon: icons.gear, run: openDrawer });
+    return out;
+  }
+
+  const removeProvider = addPaletteProvider(paletteCommands);
+  installPaletteShortcut();
+  installTooltips();
   reconcileBar();
 
   return {

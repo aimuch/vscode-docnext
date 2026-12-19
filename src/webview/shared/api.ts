@@ -1,5 +1,6 @@
 import type { HostMessage, WebviewConfig, WebviewMessage } from '../../common/protocol';
 import { translate, type StringKey } from '../../common/strings';
+import { icons } from './icons';
 
 interface VsCodeApi {
   postMessage(message: unknown): void;
@@ -79,9 +80,40 @@ export function button(label: string, title: string, onClick: () => void): HTMLB
   return b;
 }
 
+/** Viewers whose loading state can show the shape of their content. */
+const SKELETONS: Record<string, 'grid' | 'page' | 'slide' | undefined> = {
+  sheet: 'grid',
+  docx: 'page',
+  text: 'page',
+  epub: 'page',
+  pdf: 'page',
+  pptx: 'slide',
+};
+
 /** Full-pane status text (loading / error). */
 export function showStatus(container: HTMLElement, message: string, isError = false): void {
-  container.replaceChildren(el('div', { class: isError ? 'dv-status dv-error' : 'dv-status', text: message }));
+  const node = el('div', { class: isError ? 'dv-status dv-error' : 'dv-status', text: message });
+  if (isError) {
+    const icon = el('span', { class: 'dv-empty-icon' });
+    icon.innerHTML = icons.errorCircle;
+    node.prepend(icon);
+    node.setAttribute('role', 'alert');
+  } else if (message === t('loading')) {
+    node.classList.add('dv-status-loading');
+    const shape = SKELETONS[config.kind as string];
+    if (shape) {
+      // The outline of what is coming; the text stays for screen readers.
+      node.classList.add('dv-skeleton', `dv-skeleton-${shape}`);
+      node.setAttribute('role', 'status');
+      node.replaceChildren(
+        el('span', { class: 'dv-sr-only', text: message }),
+        ...Array.from({ length: shape === 'grid' ? 60 : 11 }, () => el('i')),
+      );
+    } else {
+      node.prepend(el('span', { class: 'dv-spinner' }));
+    }
+  }
+  container.replaceChildren(node);
 }
 
 export function errorText(err: unknown): string {

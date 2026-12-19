@@ -26,6 +26,11 @@
   background: var(--grid-bg);
 }
 
+/* Beyond the last cell a white workbook ends, instead of glaring on in a dark window. */
+.grid.grid-light .grid-viewport {
+  background: color-mix(in srgb, var(--vscode-editor-background) 88%, #808080);
+}
+
 .grid-content {
   position: relative;
 }
