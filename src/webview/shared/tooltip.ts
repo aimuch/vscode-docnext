@@ -16,6 +16,8 @@ let anchor: HTMLElement | undefined;
 let timer: ReturnType<typeof setTimeout> | undefined;
 let hiddenAt = -Infinity;
 let installed = false;
+/** Focus moved by Tab: only then does a focused control show its tooltip. */
+let tabbing = false;
 
 /** Label and shortcut of a tooltip text such as "Find (Ctrl+F)". */
 export function splitShortcut(text: string): { label: string; keys?: string } {
@@ -114,12 +116,20 @@ export function installTooltips(): void {
   document.documentElement.addEventListener('pointerleave', hide);
   document.addEventListener('focusin', (e) => {
     const node = target(e.target);
-    if (node && e.target instanceof Element && e.target.matches(':focus-visible') && node.matches('button')) {
+    if (node && tabbing && e.target instanceof Element && e.target.matches(':focus-visible') && node.matches('button')) {
       enter(node, true);
     }
   });
   document.addEventListener('focusout', hide);
   document.addEventListener('pointerdown', hide, true);
-  document.addEventListener('keydown', hide, true);
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      tabbing = e.key === 'Tab';
+      hide();
+    },
+    true,
+  );
+  document.addEventListener('pointerdown', () => (tabbing = false), true);
   document.addEventListener('scroll', hide, { capture: true, passive: true });
 }

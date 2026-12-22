@@ -296,9 +296,26 @@ describe('toolbar controls', () => {
     inc.click();
     inc.click();
     out.click();
+    // The percentage opens a popover with a slider, presets and a reset button.
     label.click();
-    expect(changes).toEqual([1.1, 1.25, 1.1, 1]);
+    const pop = [...document.querySelectorAll<HTMLElement>('.dv-zoom-pop')].pop()!;
+    expect(pop.hidden).toBe(false);
+    expect(label.getAttribute('aria-expanded')).toBe('true');
+    [...pop.querySelectorAll<HTMLButtonElement>('.dv-seg-btn')].find((b) => b.textContent === '150%')!.click();
+    pop.querySelector<HTMLButtonElement>('.dv-zoom-reset')!.click();
+    expect(changes).toEqual([1.1, 1.25, 1.1, 1.5, 1]);
     expect(label.textContent).toBe('100%');
+    expect(pop.querySelector('[aria-pressed="true"]')?.textContent).toBe('100%');
+  });
+
+  it('maps the zoom slider logarithmically and snaps to steps', () => {
+    expect(zoom.sliderPosition(1)).toBe(500);
+    expect(zoom.sliderValue(500)).toBe(1);
+    expect(zoom.sliderValue(0)).toBe(0.25);
+    expect(zoom.sliderValue(1000)).toBe(4);
+    for (const v of [0.5, 1.25, 2]) {
+      expect(zoom.sliderValue(zoom.sliderPosition(v))).toBe(v);
+    }
   });
 });
 

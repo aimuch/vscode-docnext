@@ -20,6 +20,15 @@ import { PreviewFind } from './find';
 import { adoptDiagramImages, decorateDiagrams, keepDrawnDiagram, openDiagram, renderDiagrams, staleDiagramFiles } from './diagrams';
 import { MarkdownSlideDeck } from './slides';
 import { attachTableHighlight } from './tableHighlight';
+import {
+  attachLinkPreviews,
+  createBackToTop,
+  createBreadcrumb,
+  decorateCodeBlocks,
+  decorateHeadings,
+  headingPath,
+  stripChrome,
+} from './enhance';
 
 const scroller = el('div', { class: 'md-scroll' });
 const article = el('article', { class: 'markdown-body' });
@@ -237,6 +246,7 @@ function setRtl(on: boolean) {
 function exportAs(format: 'html' | 'pdf') {
   const copy = article.cloneNode(true) as HTMLElement;
   copy.querySelectorAll('.md-copy, .md-edit, .md-diagram-expand').forEach((n) => n.remove());
+  stripChrome(copy);
   copy.querySelectorAll<HTMLInputElement>('li.task-list-item input[type="checkbox"]').forEach((c) => {
     c.disabled = true;
   });
@@ -507,18 +517,21 @@ bindLiveViewerStatus(
   () => mdInitialRendered,
 );
 openDrawerFn = () => topBar.openDrawer();
-const mdStatusBar = el('div', { class: 'dv-statusbar' }, [el('div', { class: 'dv-spacer' }), statusLabel]);
+const breadcrumb = createBreadcrumb((id) => scrollToAnchor(`#${id}`));
+const backToTop = createBackToTop(scroller);
+const mdStatusBar = el('div', { class: 'dv-statusbar' }, [breadcrumb.node, el('div', { class: 'dv-spacer' }), statusLabel]);
 
 scroller.tabIndex = -1;
 app.append(
   topBar.node,
   escapedBanner,
   progressBar,
-  el('div', { class: 'dv-body' }, [sidebar.node, el('div', { class: 'dv-main' }, [sidebar.expandBtn, scroller])]),
+  el('div', { class: 'dv-body' }, [sidebar.node, el('div', { class: 'dv-main' }, [sidebar.expandBtn, scroller, backToTop])]),
   mdStatusBar,
   focusExitPill,
 );
 attachSelectionRenderPopover(article);
+attachLinkPreviews(article);
 setEditMode(readState().mdEdit === true);
 setRtl(rtl);
 
@@ -702,7 +715,8 @@ function render(html: string, toc: TocEntry[]) {
   latestToc = toc;
   renderToc(toc);
   updateDocStats();
-  addCopyButtons();
+  decorateCodeBlocks(article);
+  decorateHeadings(article);
   decorateDiagrams(article);
   article.querySelectorAll<HTMLInputElement>('li.task-list-item input[type="checkbox"]').forEach((box) => {
     box.disabled = false;
@@ -756,25 +770,6 @@ function imagesSettled(): Promise<void> {
 function renderToc(toc: TocEntry[]) {
   outline.setItems(toc.map((e) => ({ level: e.level, text: e.text, key: e.id })));
   updateActiveHeading();
-}
-
-/** Copy buttons on code blocks (re-added after every update, since morphdom strips them). */
-function addCopyButtons() {
-  for (const pre of article.querySelectorAll<HTMLElement>('pre:not(.md-frontmatter)')) {
-    if (pre.closest('.md-diagram') || pre.querySelector('.md-copy')) {
-      continue;
-    }
-    const button = el('button', { class: 'md-copy', text: t('copy') });
-    button.type = 'button';
-    button.addEventListener('click', () => {
-      const code = pre.querySelector('code')?.textContent ?? '';
-      void navigator.clipboard.writeText(code).then(() => {
-        button.textContent = t('copied');
-        setTimeout(() => (button.textContent = t('copy')), 1500);
-      });
-    });
-    pre.append(button);
-  }
 }
 
 // ---------------------------------------------------------------- diagrams
@@ -870,6 +865,7 @@ function updateActiveHeading() {
     active = heading.id;
   }
   outline.setActive(active);
+  breadcrumb.update(headingPath(latestToc, active));
 }
 
 let scrollFrame = 0;

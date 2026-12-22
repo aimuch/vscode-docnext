@@ -33,7 +33,7 @@ export function openAccessibleModal(opts: ModalOptions): ModalHandle {
     opts.onClose?.();
   };
 
-  const closeBtn = iconButton('close', t('cancel'), close);
+  const closeBtn = iconButton('close', t('close'), close);
   const head = el('div', { class: 'dv-modal-head' }, [
     el('span', { class: 'dv-modal-title', text: opts.title }),
     ...(opts.headExtra ?? []),

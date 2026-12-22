@@ -23,7 +23,7 @@ Preview common document formats inside VS Code and edit spreadsheets in place. *
 | EPUB 电子书 | `.epub` | 单击即预览 | 纯离线解析 EPUB 2/3 目录、跨章超链接与内嵌图片，共享编辑器/GitHub/纸张/学术主题、自适应页宽与字号/行高自定义、导出整书 Markdown（`.md`）、缩放与全文搜索 |
 | 压缩包检视 | `.zip` `.vsix` `.whl` `.jar` `.apk` `.nupkg` `.tar` `.tar.gz` `.tgz` | 单击即预览 | 免解压秒读目录树（含 GNU LongLink / PAX 长路径与防炸弹保护）、分栏直接预览内部代码/文本/SVG/图片、双击免弹窗直开、一键整包安全解压 |
 
-**快速操作**：在任意预览里按 `Ctrl/Cmd+Shift+K`（或点顶栏的 ⌘ 图标），可搜索并执行当前视图的所有功能、设置，也能直接跳到某个标题。
+**快速操作**：在任意预览里按 `Ctrl/Cmd+Shift+K`（或点顶栏的 ⌘ 图标），可搜索并执行当前视图的所有功能、设置，也能直接跳到某个标题。按 `?` 可查看当前视图的全部键盘快捷键。
 
 Markdown 与 CSV 默认仍以文本打开，和 VS Code 自带预览的习惯一致：点编辑器右上角的预览图标，或在命令面板运行 **DocNext：在侧边打开预览**。想让 CSV 默认用表格打开，可在设置里加：
 
@@ -179,7 +179,7 @@ npm run package     # 生成 .vsix
 | EPUB Books | `.epub` | on click | offline EPUB 2/3 TOC, cross-chapter links & embedded images with DocNext themes, fluid width, **Export to Markdown (`.md`)**, zoom & search |
 | Archives | `.zip` `.vsix` `.whl` `.jar` `.apk` `.nupkg` `.tar` `.tar.gz` `.tgz` | on click | instant directory tree (GNU LongLink / PAX + zip-bomb & Zip-Slip guards), inline code/SVG/image preview, **double-click zero-dialog open** & Extract All |
 
-**Quick actions**: press `Ctrl/Cmd+Shift+K` in any preview (or click the ⌘ icon in the toolbar) to search and run every action and setting of the current view, or jump to a heading.
+**Quick actions**: press `Ctrl/Cmd+Shift+K` in any preview (or click the ⌘ icon in the toolbar) to search and run every action and setting of the current view, or jump to a heading. Press `?` to list every keyboard shortcut of the current view.
 
 Markdown and CSV keep opening as text; use the preview icon in the editor title or **DocNext: Open Preview to the Side**. Use **Reopen Editor With…** to switch any file between DocNext and the text editor.
 

@@ -17,7 +17,7 @@ const HighlightCtor = (): (new (...ranges: Range[]) => unknown) | undefined =>
   (globalThis as unknown as { Highlight?: new (...ranges: Range[]) => unknown }).Highlight;
 
 /** UI elements inside preview containers whose text is not part of the authored document. */
-const SKIP = '.md-copy, .md-edit, .docx-cm-pill, .dv-annot-layer, .dv-ai-card, .dv-ai-float-pill, script, style, svg, textarea';
+const SKIP = '.md-copy, .md-code-tools, .md-anchor, .md-edit, .docx-cm-pill, .dv-annot-layer, .dv-ai-card, .dv-ai-float-pill, script, style, svg, textarea';
 const MAX_FIND_RANGES = 5000;
 
 export interface PreviewFindOptions {

@@ -45,6 +45,11 @@ export function addPaletteProvider(provider: () => PaletteCommand[]): () => void
 
 const recentIds = (): string[] => getState<{ recentActions?: string[] }>()?.recentActions ?? [];
 
+/** Everything the open view offers right now. */
+export function paletteCommands(): PaletteCommand[] {
+  return collect();
+}
+
 function collect(): PaletteCommand[] {
   const seen = new Set<string>();
   return [...providers]

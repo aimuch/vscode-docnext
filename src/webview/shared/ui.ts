@@ -27,6 +27,7 @@ import { flipRows } from './flip';
 import { icons, type IconName } from './icons';
 import { overlayStack } from './overlayStack';
 import { addPaletteProvider, installPaletteShortcut, openPalette, PALETTE_KEYS, type PaletteCommand } from './palette';
+import { openShortcuts, installShortcutsKey } from './shortcuts';
 import { slidingThumb } from './thumb';
 import { showToast } from './toast';
 import { installTooltips, tooltipText } from './tooltip';
@@ -1776,12 +1777,14 @@ export function customToolbar(opts: CustomToolbarOptions): CustomToolbar {
       out.push(...themeCommands());
     }
     out.push({ id: 'settings', label: t('settings'), group: t('thisDocument'), icon: icons.gear, run: openDrawer });
+    out.push({ id: 'shortcuts', label: t('shortcuts'), group: t('thisDocument'), icon: icons.keyboard, keywords: '? keys', run: openShortcuts });
     return out;
   }
 
   const removeProvider = addPaletteProvider(paletteCommands);
   installPaletteShortcut();
   installTooltips();
+  installShortcutsKey();
   reconcileBar();
 
   return {

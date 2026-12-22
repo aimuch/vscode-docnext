@@ -3,6 +3,7 @@
 import { el, t } from '../shared/api';
 import { overlayStack } from '../shared/overlayStack';
 import { iconButton, toggleButton } from '../shared/ui';
+import { stripChrome } from './enhance';
 
 export function splitArticleIntoSlides(article: HTMLElement): HTMLElement[][] {
   const children = Array.from(article.children).filter(
@@ -233,6 +234,7 @@ export class MarkdownSlideDeck {
     this.cardEl.dir = this.article.dir;
     const clones = this.slides[this.index].map((node) => {
       const c = node.cloneNode(true) as HTMLElement;
+      stripChrome(c);
       c.querySelectorAll('.md-copy, .md-diagram-expand').forEach((n) => n.remove());
       return c;
     });
