@@ -127,6 +127,10 @@ export class OfficeEditorProvider implements vscode.CustomEditorProvider<OfficeD
         msg.initialPage = initialPage;
       }
       post(msg);
+      // A PDF is shown before its annotations are read; they follow.
+      if (document.session.commentsPending) {
+        void document.session.commentsMessage().then(post);
+      }
     } else if (document.legacyDocText !== undefined) {
       post({ type: 'text', name: baseName(document.uri), body: document.legacyDocText });
     }

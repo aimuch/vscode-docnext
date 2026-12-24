@@ -180,10 +180,24 @@ describe('CsvSession', () => {
     const initial = Array.from({ length: 20 }, (_, i) => `row${i},val${i},note${i}`).join('\n') + '\n';
     const session = new CsvSession('big.csv', 'auto');
     session.setText(initial);
+    // What the webview holds: patched by each message exactly like the sheet view does.
+    let mirror: string[][] = session.model().rows as string[][];
 
     const step = (nextText: string) => {
       const msg = session.setText(nextText);
       expect(session.model().rows).toEqual(cells(nextText));
+      if (msg.type === 'sheet') {
+        mirror = msg.model.rows as string[][];
+      } else if (msg.type === 'rows') {
+        if (msg.splice) {
+          mirror.splice(msg.splice.start, msg.splice.remove, ...(msg.splice.insert as string[][]));
+        }
+        for (const { r, cells: row } of msg.rows) {
+          mirror[r] = row as string[];
+        }
+        mirror.length = msg.rowCount;
+      }
+      expect(mirror).toEqual(cells(nextText));
       return msg;
     };
 
@@ -196,10 +210,26 @@ describe('CsvSession', () => {
     expect(step(e1)).toEqual({ type: 'rows', index: 0, rowCount: 20, colCount: 3, rows: [] });
 
     // Row insertion and deletion.
+    // Row insertion and deletion travel as a small splice, not the whole sheet.
     const e2 = applyEdits(session.currentText, session.structure('insertRow', 5, 2));
-    expect(step(e2).type).toBe('sheet');
+    const m2 = step(e2);
+    expect(m2.type === 'rows' && m2.splice?.insert.length).toBeLessThanOrEqual(6);
     const e3 = applyEdits(session.currentText, session.structure('deleteRows', 5, 2));
-    expect(step(e3).type).toBe('sheet');
+    const m3 = step(e3);
+    expect(m3.type === 'rows' && m3.splice?.remove).toBeGreaterThanOrEqual(2);
+
+    // Random edits, including ones that add or remove rows and columns.
+    let seed = 5;
+    const rnd = (n: number) => {
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      return seed % n;
+    };
+    const bits = ['\n', ',', 'x', '"', '\nnew,row\n', ',,', ''];
+    for (let i = 0; i < 300; i++) {
+      const text = session.currentText;
+      const at = rnd(text.length + 1);
+      step(text.slice(0, at) + bits[rnd(bits.length)] + text.slice(at + rnd(6)));
+    }
 
     // Unclosed quote injected mid-document falls back cleanly to full parse.
     const rawCorrupt = session.currentText.replace('val8', '"unclosed');

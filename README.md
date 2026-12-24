@@ -151,6 +151,7 @@ npm run build       # 构建到 dist/
 npm test            # 单元测试（vitest）
 npm run dev         # 浏览器调试壳：http://localhost:5177/
 npm run smoke       # 在本机 VS Code（临时配置）里逐格式打开样例
+npm run bench       # 性能基准：大文档走真实代码路径，超出预算即失败（CI 同步执行）
 npm run package     # 生成 .vsix
 ```
 

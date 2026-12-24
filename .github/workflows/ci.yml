@@ -43,6 +43,10 @@ jobs:
       - name: Unit tests
         run: npm test
 
+      # Large documents through the real code paths; fails when a metric goes over its budget.
+      - name: Performance budgets
+        run: npm run bench
+
       - name: Set build version
         id: version
         run: node scripts/ci-version.mjs ${{ github.run_number }}

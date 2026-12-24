@@ -5,6 +5,7 @@ import ExcelJS from 'exceljs';
 import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate';
 import * as XLSX from 'xlsx';
 import type { Cell, CellObject, CellStyle, MergeRange, SheetModel } from '../../common/protocol';
+import { readXlsxFast, type FastSheet } from './fastReader';
 import { colToIndex, expandSharedFormula } from './formula';
 import { attachImagesToSheetModel, extractWorkbookImages, type WorkbookImageExtraction } from './images';
 import { sheetPaths } from './xlsxPatcher';
@@ -145,11 +146,27 @@ function styleKey(s: CellStyle): string {
   return `${s.bold ? 1 : 0}|${s.italic ? 1 : 0}|${s.underline ? 1 : 0}|${s.strike ? 1 : 0}|${s.color ?? ''}|${s.bg ?? ''}|${s.align ?? ''}|${s.valign ?? ''}|${s.fontSize ?? ''}|${s.wrap ? 1 : 0}|${s.bt ?? ''}|${s.br ?? ''}|${s.bb ?? ''}|${s.bl ?? ''}`;
 }
 
-function convertStyle(cell: ExcelJS.Cell): CellStyle | undefined {
-  const font = cell.font;
-  const fill = cell.fill;
-  const alignment = cell.alignment;
-  const border = cell.border;
+/** What the conversion reads from a cell: ExcelJS's cell getters, or the streaming reader's copy. */
+interface CellLike {
+  value: unknown;
+  numFmt?: string;
+  formula?: string;
+  /**
+   * A formula's cached result, unfiltered. `value` cannot be used for it: ExcelJS leaves
+   * results of 0, false and "" out of a formula cell's value.
+   */
+  result?: unknown;
+  font?: unknown;
+  fill?: unknown;
+  alignment?: unknown;
+  border?: unknown;
+}
+
+function convertStyle(cell: CellLike): CellStyle | undefined {
+  const font = cell.font as Partial<ExcelJS.Font> | undefined;
+  const fill = cell.fill as ExcelJS.Fill | undefined;
+  const alignment = cell.alignment as Partial<ExcelJS.Alignment> | undefined;
+  const border = cell.border as Partial<ExcelJS.Borders> | undefined;
   if (!font && !fill && !alignment && !border) {
     return undefined;
   }
@@ -294,11 +311,11 @@ function scalarOfValue(value: unknown): number | string | boolean | undefined {
 }
 
 function convertCell(
-  ws: ExcelJS.Worksheet,
-  cell: ExcelJS.Cell,
+  cell: CellLike,
   r: number,
   c: number,
   styleIndex: (style: CellStyle) => number,
+  masterOf: (address: string) => CellLike | undefined,
 ): { cell: Cell; numFmt?: string; scalar?: number | string | boolean } {
   const value = cell.value as unknown;
   const numFmt = cell.numFmt || undefined;
@@ -308,17 +325,18 @@ function convertCell(
   if (value !== null && typeof value === 'object' && !(value instanceof Date)) {
     const obj = value as Record<string, unknown>;
     if ('formula' in obj || 'sharedFormula' in obj) {
-      const result = formatScalar(obj.result, numFmt);
+      const raw = 'result' in cell ? cell.result : obj.result;
+      const result = formatScalar(raw, numFmt);
       out.v = result.text;
       out.n = result.numeric || undefined;
-      scalar = scalarOfValue(obj.result);
+      scalar = scalarOfValue(raw);
       let formula = (obj.formula as string | undefined) ?? cell.formula;
       if (!formula && typeof obj.sharedFormula === 'string') {
         const refMatch = /^([A-Za-z]{1,3})(\d+)$/.exec(obj.sharedFormula);
         if (refMatch) {
-          const master = ws.getCell(obj.sharedFormula);
-          const masterVal = master.value as { formula?: string } | null;
-          const masterFormula = masterVal?.formula ?? master.formula;
+          const master = masterOf(obj.sharedFormula);
+          const masterVal = master?.value as { formula?: string } | null | undefined;
+          const masterFormula = masterVal?.formula ?? master?.formula;
           if (masterFormula) {
             formula = expandSharedFormula(masterFormula, Number(refMatch[2]) - 1, colToIndex(refMatch[1]), r, c);
           }
@@ -379,7 +397,101 @@ interface BuiltSheetData {
   scalars: Map<string, number | string | boolean>;
 }
 
-function buildExcelJsSheet(ws: ExcelJS.Worksheet): BuiltSheetData {
+/** A worksheet as the model builder reads it, from ExcelJS or from the streaming reader. */
+interface SheetSource {
+  name: string;
+  /** Rows with values, in order: number, height (points), and their cells in column order. */
+  eachRow(row: (rowNumber: number, height: number | undefined, eachCell: (cell: (cell: CellLike, colNumber: number, mergeSlave: boolean) => void) => void) => void): void;
+  merges: { top: number; left: number; bottom: number; right: number }[];
+  rowCount: number;
+  columnCount: number;
+  /** Width (characters) of a 1-based column. */
+  columnWidth(col: number): number | undefined;
+  view?: { state?: string; xSplit?: number; ySplit?: number };
+  /** The cell a shared formula refers to. */
+  masterOf(address: string): CellLike | undefined;
+}
+
+function excelJsSource(ws: ExcelJS.Worksheet): SheetSource {
+  const merges: SheetSource['merges'] = [];
+  const rawMerges = (ws as unknown as { _merges?: Record<string, unknown> })._merges ?? {};
+  for (const entry of Object.values(rawMerges)) {
+    merges.push(((entry as { model?: unknown }).model ?? entry) as SheetSource['merges'][number]);
+  }
+  return {
+    name: ws.name,
+    eachRow(onRow) {
+      ws.eachRow({ includeEmpty: false }, (row, rowNumber) => {
+        onRow(rowNumber, row.height || undefined, (onCell) =>
+          row.eachCell({ includeEmpty: false }, (cell, colNumber) => onCell(cell as CellLike, colNumber, cell.isMerged && cell.master !== cell)),
+        );
+      });
+    },
+    merges,
+    // Read after the rows: building a shared formula can create cells.
+    get rowCount() {
+      return ws.rowCount;
+    },
+    get columnCount() {
+      return ws.columnCount;
+    },
+    columnWidth: (col) => ws.getColumn(col).width,
+    view: ws.views?.[0] as SheetSource['view'],
+    masterOf: (address) => ws.getCell(address) as CellLike,
+  };
+}
+
+function fastSource(sheet: FastSheet): SheetSource {
+  const rowNumbers = [...sheet.rows.keys()].sort((a, b) => a - b);
+  let columnCount = 0;
+  const withValues: number[] = [];
+  for (const r of rowNumbers) {
+    const cells = sheet.rows.get(r)!;
+    let hasValues = false;
+    for (const [c, cell] of cells) {
+      if (!cell.empty) {
+        hasValues = true;
+      }
+      void c;
+    }
+    if (hasValues) {
+      withValues.push(r);
+      columnCount = Math.max(columnCount, Math.max(...cells.keys()));
+    }
+  }
+  const masters = new Map<string, CellLike>();
+  for (const cells of sheet.rows.values()) {
+    for (const cell of cells.values()) {
+      if (cell.formula) {
+        masters.set(cell.address, cell);
+      }
+    }
+  }
+  return {
+    name: sheet.name,
+    eachRow(onRow) {
+      for (const r of withValues) {
+        const cells = sheet.rows.get(r)!;
+        onRow(r, sheet.rowHeights.get(r), (onCell) => {
+          for (const c of [...cells.keys()].sort((a, b) => a - b)) {
+            const cell = cells.get(c)!;
+            if (!cell.empty) {
+              onCell(cell, c, Boolean(cell.mergeSlave));
+            }
+          }
+        });
+      }
+    },
+    merges: sheet.merges,
+    rowCount: rowNumbers.length ? rowNumbers[rowNumbers.length - 1] : 0,
+    columnCount,
+    columnWidth: (col) => sheet.colWidths[col],
+    view: sheet.view,
+    masterOf: (address) => masters.get(address),
+  };
+}
+
+function buildSheet(ws: SheetSource): BuiltSheetData {
   const styles: CellStyle[] = [];
   const styleKeys = new Map<string, number>();
   const styleIndex = (style: CellStyle) => {
@@ -398,16 +510,16 @@ function buildExcelJsSheet(ws: ExcelJS.Worksheet): BuiltSheetData {
   const rowHeights: Record<number, number> = {};
   let usedCols = 0;
 
-  ws.eachRow({ includeEmpty: false }, (row, rowNumber) => {
+  ws.eachRow((rowNumber, height, eachCell) => {
     const r = rowNumber - 1;
     const out: Cell[] = [];
-    row.eachCell({ includeEmpty: false }, (cell, colNumber) => {
+    eachCell((cell, colNumber, mergeSlave) => {
       // Cells swallowed by a merge mirror the master's value; the grid draws only the master.
-      if (cell.isMerged && cell.master !== cell) {
+      if (mergeSlave) {
         return;
       }
       const c = colNumber - 1;
-      const converted = convertCell(ws, cell, r, c, styleIndex);
+      const converted = convertCell(cell, r, c, styleIndex, ws.masterOf);
       out[c] = converted.cell;
       const key = `${r},${c}`;
       if (converted.numFmt) {
@@ -419,8 +531,8 @@ function buildExcelJsSheet(ws: ExcelJS.Worksheet): BuiltSheetData {
     });
     usedCols = Math.max(usedCols, out.length);
     rows[r] = fillHoles(out, out.length);
-    if (row.height) {
-      rowHeights[r] = Math.max(8, Math.round((row.height * 96) / 72));
+    if (height) {
+      rowHeights[r] = Math.max(8, Math.round((height * 96) / 72));
     }
   });
   for (let r = 0; r < rows.length; r++) {
@@ -428,14 +540,7 @@ function buildExcelJsSheet(ws: ExcelJS.Worksheet): BuiltSheetData {
   }
 
   const merges: MergeRange[] = [];
-  const rawMerges = (ws as unknown as { _merges?: Record<string, unknown> })._merges ?? {};
-  for (const entry of Object.values(rawMerges)) {
-    const m = ((entry as { model?: unknown }).model ?? entry) as {
-      top: number;
-      left: number;
-      bottom: number;
-      right: number;
-    };
+  for (const m of ws.merges) {
     if (m && m.bottom >= m.top && m.right >= m.left) {
       merges.push({ r: m.top - 1, c: m.left - 1, rs: m.bottom - m.top + 1, cs: m.right - m.left + 1 });
       usedCols = Math.max(usedCols, m.right);
@@ -449,7 +554,7 @@ function buildExcelJsSheet(ws: ExcelJS.Worksheet): BuiltSheetData {
   let anyWidth = false;
   const colWidths: (number | null)[] = [];
   for (let c = 0; c < colCount; c++) {
-    const width = c < usedCols ? ws.getColumn(c + 1).width : undefined;
+    const width = c < usedCols ? ws.columnWidth(c + 1) : undefined;
     if (width) {
       anyWidth = true;
       colWidths.push(Math.max(8, Math.round(width * 7 + 5)));
@@ -458,7 +563,7 @@ function buildExcelJsSheet(ws: ExcelJS.Worksheet): BuiltSheetData {
     }
   }
 
-  const view = ws.views?.[0] as { state?: string; xSplit?: number; ySplit?: number } | undefined;
+  const view = ws.view;
   const model: SheetModel = { name: ws.name, rowCount, colCount, rows };
   if (styles.length) {
     model.styles = styles;
@@ -825,7 +930,7 @@ async function loadWithExcelJs(bytes: Uint8Array, images: WorkbookImageExtractio
   const sheets = workbook.worksheets.map((ws) => {
     let ref: ExcelJS.Worksheet | undefined = ws;
     return lazySheet(ws.name, date1904, () => {
-      const out = buildExcelJsSheet(ref!);
+      const out = buildSheet(excelJsSource(ref!));
       attachImagesToSheetModel(out.model, images);
       ref = undefined;
       return out;
@@ -911,9 +1016,40 @@ function loadWithSheetJs(bytes: Uint8Array, editable = false, images?: WorkbookI
   return { sheets, editable };
 }
 
-export async function loadWorkbook(bytes: Uint8Array, fileName: string): Promise<LoadedWorkbook> {
+/** Workbooks from this size on are read by the streaming reader (when it can). */
+export const FAST_READER_MIN_BYTES = 1_000_000;
+
+function loadWithFastReader(bytes: Uint8Array, images: WorkbookImageExtraction): LoadedWorkbook | undefined {
+  const fast = readXlsxFast(bytes);
+  if (!fast || fast.sheets.length === 0) {
+    return undefined;
+  }
+  const sheets = fast.sheets.map((sheet) => {
+    let ref: FastSheet | undefined = sheet;
+    return lazySheet(sheet.name, fast.date1904, () => {
+      const out = buildSheet(fastSource(ref!));
+      attachImagesToSheetModel(out.model, images);
+      ref = undefined;
+      return out;
+    });
+  });
+  return { sheets, editable: true };
+}
+
+export async function loadWorkbook(
+  bytes: Uint8Array,
+  fileName: string,
+  options: { fastReader?: 'auto' | 'always' | 'never' } = {},
+): Promise<LoadedWorkbook> {
   const images = extractWorkbookImages(bytes, fileName);
   if (/\.(xlsx|xlsm)$/i.test(fileName) && isZipArchive(bytes)) {
+    const mode = options.fastReader ?? 'auto';
+    if (mode === 'always' || (mode === 'auto' && bytes.byteLength >= FAST_READER_MIN_BYTES)) {
+      const fast = loadWithFastReader(bytes, images);
+      if (fast) {
+        return fast;
+      }
+    }
     try {
       const loaded = await loadWithExcelJs(bytes, images);
       if (loaded.sheets.length > 0) {

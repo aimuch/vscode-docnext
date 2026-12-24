@@ -672,6 +672,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "smoke": "node esbuild.mjs --dev && node scripts/smoke.mjs",
+    "bench": "node scripts/bench.mjs",
     "samples": "node scripts/gen-samples.mjs",
     "vscode:prepublish": "npm run build:prod",
     "package": "vsce package --no-dependencies"

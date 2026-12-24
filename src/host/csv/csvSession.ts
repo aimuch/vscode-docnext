@@ -1,4 +1,5 @@
 import type { CellChange, HostMessage, SheetModel, StructureOp, WorkbookInfo } from '../../common/protocol';
+import { commonPrefix, commonSuffix } from '../../common/textDiff';
 import {
   deleteCols,
   deleteRows,
@@ -104,20 +105,13 @@ export class CsvSession {
 
     let diffRowStart = 0;
     let diffRowEnd = 0;
+    /** Rows of the previous parse that the re-parsed window replaced. */
+    let removedRows = 0;
     let usedIncremental = false;
 
     if (previous && previous.length >= 4 && text.length > 0) {
-      const minLen = Math.min(oldText.length, text.length);
-      let diffStart = 0;
-      while (diffStart < minLen && oldText.charCodeAt(diffStart) === text.charCodeAt(diffStart)) {
-        diffStart++;
-      }
-      let oldEnd = oldText.length;
-      let newEnd = text.length;
-      while (oldEnd > diffStart && newEnd > diffStart && oldText.charCodeAt(oldEnd - 1) === text.charCodeAt(newEnd - 1)) {
-        oldEnd--;
-        newEnd--;
-      }
+      const diffStart = commonPrefix(oldText, text);
+      const oldEnd = oldText.length - commonSuffix(oldText, text, Math.min(oldText.length, text.length) - diffStart);
       const r0 = Math.max(0, findRecordAtOrBefore(previous, diffStart) - 1);
       const r1 = Math.min(previous.length, findRecordAfter(previous, oldEnd, r0 + 1) + 1);
       const sliceStart = previous[r0].start;
@@ -132,12 +126,14 @@ export class CsvSession {
           rec.start += sliceStart;
           rec.end += sliceStart;
         }
-        const tail: CsvRecord[] = new Array(previous.length - r1);
-        for (let i = r1; i < previous.length; i++) {
-          const rec = previous[i];
-          tail[i - r1] = { start: rec.start + delta, end: rec.end + delta, cells: rec.cells };
+        // The previous records after the window are only moved; nothing reads their old offsets.
+        if (delta) {
+          for (let i = r1; i < previous.length; i++) {
+            previous[i].start += delta;
+            previous[i].end += delta;
+          }
         }
-        this.records = [...previous.slice(0, r0), ...mid, ...tail];
+        this.records = previous.slice(0, r0).concat(mid, previous.slice(r1));
         let removedMax = 0;
         for (let i = r0; i < r1; i++) {
           removedMax = Math.max(removedMax, previous[i].cells.length);
@@ -150,6 +146,7 @@ export class CsvSession {
         }
         diffRowStart = r0;
         diffRowEnd = r0 + mid.length;
+        removedRows = r1 - r0;
         usedIncremental = true;
       }
     }
@@ -162,7 +159,7 @@ export class CsvSession {
     }
     this.parsed = true;
 
-    if (previous && previous.length === this.records.length && previousCols === this.colCount) {
+    if (previous && previous.length === this.records.length) {
       const rows: { r: number; cells: string[] }[] = [];
       for (let r = diffRowStart; r < diffRowEnd && rows.length <= MAX_PATCH_ROWS; r++) {
         if (!sameCells(previous[r].cells, this.records[r].cells)) {
@@ -172,6 +169,21 @@ export class CsvSession {
       if (rows.length <= MAX_PATCH_ROWS) {
         return { type: 'rows', index: 0, rowCount: this.records.length, colCount: this.colCount, rows };
       }
+    }
+    if (usedIncremental && diffRowEnd - diffRowStart <= MAX_PATCH_ROWS) {
+      // Rows were added or removed: send the replaced window, not the whole sheet again.
+      return {
+        type: 'rows',
+        index: 0,
+        rowCount: this.records.length,
+        colCount: this.colCount,
+        rows: [],
+        splice: {
+          start: diffRowStart,
+          remove: removedRows,
+          insert: this.records.slice(diffRowStart, diffRowEnd).map((r) => r.cells),
+        },
+      };
     }
     return { type: 'sheet', index: 0, model: this.model() };
   }

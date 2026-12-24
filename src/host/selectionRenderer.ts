@@ -29,7 +29,7 @@ export function registerSelectionRenderer(): vscode.Disposable[] {
   let rendererPromise: Promise<import('./markdown/renderer').MarkdownRenderer> | undefined;
 
   const getRenderer = () => {
-    rendererPromise ??= import('./markdown/renderer').then((m) => new m.MarkdownRenderer());
+    rendererPromise ??= import('./markdown/session').then((m) => new m.MarkdownRenderer());
     return rendererPromise;
   };
 

@@ -1,6 +1,5 @@
 import 'katex/dist/katex.min.css';
-import morphdom from 'morphdom';
-import type { TocEntry } from '../../common/protocol';
+import type { HostMessage, TocEntry } from '../../common/protocol';
 import { countDocumentWords } from '../../common/textStats';
 import '../shared/base.css';
 import '../shared/overlays.css';
@@ -17,6 +16,7 @@ import { createFindWidget } from '../shared/find';
 import { customToolbar, iconButton, moreMenu, segmented, toggleButton } from '../shared/ui';
 import { createZoom } from '../shared/zoom';
 import { PreviewFind } from './find';
+import { SegmentView } from './segments';
 import { adoptDiagramImages, decorateDiagrams, keepDrawnDiagram, openDiagram, renderDiagrams, staleDiagramFiles } from './diagrams';
 import { MarkdownSlideDeck } from './slides';
 import { attachTableHighlight } from './tableHighlight';
@@ -106,8 +106,8 @@ const findWidget = createFindWidget(find, scroller);
 let rawSource = '';
 let cachedSourceLines: string[] | undefined;
 let editing: { block: HTMLElement; box: HTMLElement; commit: () => number } | undefined;
-/** A render that arrived while a block was being edited; applied once editing ends. */
-let deferredRender: { html: string; toc: TocEntry[] } | undefined;
+/** Updates that arrived while a block was being edited; applied once editing ends. */
+let deferredPatches: PatchMessage[] = [];
 const modEnterHint = /Mac|iPhone|iPad/i.test(navigator.platform) ? '⌘↵' : 'Ctrl+↵';
 
 function getSourceLines(): string[] {
@@ -141,11 +141,9 @@ function closeEditor() {
   editing.box.remove();
   editing.block.hidden = false;
   editing = undefined;
-  if (deferredRender) {
-    const { html, toc } = deferredRender;
-    deferredRender = undefined;
-    render(html, toc);
-  }
+  const queued = deferredPatches;
+  deferredPatches = [];
+  queued.forEach(applyPatch);
 }
 
 let escapedDecoded = false;
@@ -244,6 +242,7 @@ function setRtl(on: boolean) {
 // ---------------------------------------------------------------- export
 
 function exportAs(format: 'html' | 'pdf') {
+  segments.settleAll();
   const copy = article.cloneNode(true) as HTMLElement;
   copy.querySelectorAll('.md-copy, .md-edit, .md-diagram-expand').forEach((n) => n.remove());
   stripChrome(copy);
@@ -655,6 +654,7 @@ article.addEventListener('change', (e) => {
   if (!li) {
     return;
   }
+  segments.settle(li);
   const start = Number(li.dataset.line);
   const end = Number(li.dataset.lineEnd ?? start + 1);
   const lines = getSourceLines();
@@ -680,69 +680,108 @@ article.addEventListener('change', (e) => {
 });
 
 function updateDocStats() {
-  // Zero-allocation single-pass word count (`PERF-4`), avoiding regex match arrays & Forced Reflow.
-  const totalWords = countDocumentWords(article.textContent ?? '');
+  // Word counts are kept per segment, so an edit only counts the text it changed.
+  const totalWords = segments.words;
   const readMin = Math.max(1, Math.ceil(totalWords / 350));
   const lineCount = rawSource ? getSourceLines().length : 0;
   statusLabel.textContent = `${t('mdWords', totalWords.toLocaleString())} · ${t('mdReadMin', readMin)} · ${t('mdLines', lineCount.toLocaleString())}`;
 }
 
 // ---------------------------------------------------------------- rendering
+//
+// The host sends the document as segments (HTML that parses on its own, usually one top-level
+// block) and patches them: an edit replaces the segments it touched and moves the source line
+// numbers of the ones after it, so typing costs the size of the edit, not of the document.
 
-function render(html: string, toc: TocEntry[]) {
-  // Never morph the document under an open block editor; catch up when it closes.
+type PatchMessage = Extract<HostMessage, { type: 'mdPatch' }>;
+
+const segments = new SegmentView(article, {
+  prepare(box) {
+    adoptDiagramImages(box);
+    decorateCodeBlocks(box);
+    decorateHeadings(box);
+    box.querySelectorAll<HTMLInputElement>('li.task-list-item input[type="checkbox"]').forEach((input) => {
+      input.disabled = false;
+    });
+  },
+  keep: keepDrawnDiagram,
+  countWords: countDocumentWords,
+});
+
+let statusTimer: ReturnType<typeof setTimeout> | undefined;
+
+function applyPatch(message: PatchMessage) {
+  // Never change the document under an open block editor; catch up when it closes.
   if (editing) {
-    deferredRender = { html, toc };
+    deferredPatches.push(message);
     return;
   }
-  // The new HTML replaces the marked cells; start from a clean slate.
-  tableHighlight.clear();
-  const next = document.createElement('article');
-  next.className = 'markdown-body';
-  // morphdom also syncs the root's attributes: carry over zoom and text direction.
-  next.style.cssText = article.style.cssText;
-  next.dir = article.dir;
-  next.innerHTML = html;
-  adoptDiagramImages(next);
-  morphdom(article, next, {
-    onBeforeElUpdated(from, to) {
-      if (keepDrawnDiagram(from, to)) {
-        return false;
-      }
-      return !from.isEqualNode(to);
-    },
-  });
-  latestToc = toc;
-  renderToc(toc);
-  updateDocStats();
-  decorateCodeBlocks(article);
-  decorateHeadings(article);
-  decorateDiagrams(article);
-  article.querySelectorAll<HTMLInputElement>('li.task-list-item input[type="checkbox"]').forEach((box) => {
-    box.disabled = false;
-  });
-  find.refresh();
-  findWidget.refreshCount();
+  if (message.source !== undefined) {
+    rawSource = message.source;
+    cachedSourceLines = undefined;
+  } else if (message.sourceEdit) {
+    const { from, to, text } = message.sourceEdit;
+    rawSource = rawSource.slice(0, from) + text + rawSource.slice(to);
+    cachedSourceLines = undefined;
+  }
+  if (message.escapedDecoded !== undefined) {
+    escapedDecoded = message.escapedDecoded;
+    escapedBanner.hidden = !escapedDecoded;
+  }
+  if (message.reset) {
+    tableHighlight.clear();
+    segments.reset();
+  }
+  if (message.ops.length) {
+    // Marked cells may be replaced; start from a clean slate.
+    tableHighlight.clear();
+  }
+  message.ops.forEach((op) => segments.apply(op));
+  if (message.toc) {
+    // Only line numbers moved: the outline shows the same entries.
+    const same =
+      message.toc.length === latestToc.length &&
+      message.toc.every((e, i) => e.id === latestToc[i].id && e.text === latestToc[i].text && e.level === latestToc[i].level);
+    latestToc = message.toc;
+    if (!same) {
+      renderToc(message.toc);
+    }
+  }
   invalidateLineIndex();
+  if (!message.final) {
+    return;
+  }
+  updateDocStats();
+  if (message.ops.length) {
+    find.refresh();
+    findWidget.refreshCount();
+  }
+  const first = !mdInitialRendered;
   void Promise.all([drawDiagrams(), imagesSettled()]).then(
     () => {
-      const failed = article.querySelectorAll('.md-diagram-error').length;
-      const diagrams = article.querySelectorAll('.md-diagram > svg').length;
-      const images = [...article.querySelectorAll('img')];
-      const loaded = images.filter((img) => img.complete && img.naturalWidth > 0).length;
-      mdInitialRendered = true;
-      post({
-        type: 'status',
-        ok: failed === 0,
-        detail:
-          `${toc.length} headings, ${diagrams} diagrams, ` +
-          `${article.querySelectorAll('.katex').length} formulas, ${loaded}/${images.length} images`,
-        mode: scroller.classList.contains('md-editing') ? 'edit' : 'read',
-        overlays: overlayStack.getOpenIds(),
-      });
+      // The status walks the whole document: once rendering settles, not on every keystroke.
+      clearTimeout(statusTimer);
+      statusTimer = setTimeout(reportStatus, first ? 0 : 400);
     },
     (err) => post({ type: 'status', ok: false, detail: errorText(err) }),
   );
+}
+
+function reportStatus() {
+  const failed = article.querySelectorAll('.md-diagram-error').length;
+  const diagrams = article.querySelectorAll('.md-diagram > svg').length;
+  const images = [...article.querySelectorAll('img')];
+  const loaded = images.filter((img) => img.complete && img.naturalWidth > 0).length;
+  mdInitialRendered = true;
+  post({
+    type: 'status',
+    ok: failed === 0,
+    detail:
+      `${latestToc.length} headings, ${diagrams} diagrams, ` +
+      `${article.querySelectorAll('.katex').length} formulas, ${loaded}/${images.length} images`,
+    mode: scroller.classList.contains('md-editing') ? 'edit' : 'read',
+    overlays: overlayStack.getOpenIds(),
+  });
 }
 
 /** Resolves once every image has loaded or failed (bounded, so a slow host cannot stall it). */
@@ -785,6 +824,7 @@ onThemeChange(() => void drawDiagrams());
 interface LineMark {
   line: number;
   top: number;
+  node?: HTMLElement;
 }
 
 let lineIndex: LineMark[] | undefined;
@@ -795,31 +835,65 @@ function invalidateLineIndex() {
   lineIndex = undefined;
 }
 
+/**
+ * Line positions of the top-level blocks; the lines inside a block are only measured for the
+ * block at hand, which keeps the index cheap to rebuild after every edit.
+ */
 function getLineIndex(): LineMark[] {
   if (!lineIndex) {
     const base = scroller.getBoundingClientRect().top - scroller.scrollTop;
     lineIndex = [];
-    for (const node of article.querySelectorAll<HTMLElement>('[data-line]')) {
-      const line = Number(node.dataset.line);
+    for (const node of article.children) {
+      const line = (node as HTMLElement).dataset?.line;
+      if (line === undefined) {
+        continue;
+      }
       const top = node.getBoundingClientRect().top - base;
       const last = lineIndex[lineIndex.length - 1];
-      // Nested blocks share lines; keep the index strictly increasing in both dimensions.
-      if (!last || (line > last.line && top >= last.top)) {
-        lineIndex.push({ line, top });
+      if (!last || (Number(line) > last.line && top >= last.top)) {
+        lineIndex.push({ line: Number(line), top, node: node as HTMLElement });
       }
     }
   }
   return lineIndex;
 }
 
+/** Top-level mark `i` refined with the lines inside its block, then the next block's mark. */
+function marksAround(index: LineMark[], i: number): LineMark[] {
+  const block = index[i];
+  if (block.node) {
+    segments.settle(block.node);
+  }
+  const base = scroller.getBoundingClientRect().top - scroller.scrollTop;
+  const marks: LineMark[] = [block];
+  for (const node of block.node?.querySelectorAll<HTMLElement>('[data-line]') ?? []) {
+    const line = Number(node.dataset.line);
+    const top = node.getBoundingClientRect().top - base;
+    const last = marks[marks.length - 1];
+    // Nested blocks share lines; keep the marks strictly increasing in both dimensions.
+    if (line > last.line && top >= last.top && (!index[i + 1] || (line < index[i + 1].line && top <= index[i + 1].top))) {
+      marks.push({ line, top });
+    }
+  }
+  if (index[i + 1]) {
+    marks.push(index[i + 1]);
+  }
+  return marks;
+}
+
 new ResizeObserver(invalidateLineIndex).observe(article);
 article.addEventListener('load', invalidateLineIndex, true); // images
 
 function scrollToLine(line: number) {
-  const index = getLineIndex();
-  if (!index.length) {
+  const blocks = getLineIndex();
+  if (!blocks.length) {
     return;
   }
+  let b = 0;
+  while (b + 1 < blocks.length && blocks[b + 1].line <= line) {
+    b++;
+  }
+  const index = marksAround(blocks, b);
   let i = 0;
   while (i + 1 < index.length && index[i + 1].line <= line) {
     i++;
@@ -827,8 +901,8 @@ function scrollToLine(line: number) {
   const prev = index[i];
   const next = index[i + 1];
   let top = prev.top;
-  if (line <= index[0].line) {
-    top = line <= 0 ? 0 : index[0].top;
+  if (line <= blocks[0].line) {
+    top = line <= 0 ? 0 : blocks[0].top;
   } else if (next) {
     top += ((line - prev.line) / (next.line - prev.line)) * (next.top - prev.top);
   }
@@ -838,11 +912,16 @@ function scrollToLine(line: number) {
 }
 
 function lineAtScrollTop(): number {
-  const index = getLineIndex();
+  const blocks = getLineIndex();
   const y = scroller.scrollTop;
-  if (!index.length || y <= 0) {
+  if (!blocks.length || y <= 0) {
     return 0;
   }
+  let b = 0;
+  while (b + 1 < blocks.length && blocks[b + 1].top <= y) {
+    b++;
+  }
+  const index = marksAround(blocks, b);
   let i = 0;
   while (i + 1 < index.length && index[i + 1].top <= y) {
     i++;
@@ -916,12 +995,8 @@ document.addEventListener('click', (event) => {
 // ---------------------------------------------------------------- messages
 
 onMessage((message) => {
-  if (message.type === 'render') {
-    rawSource = message.source;
-    escapedDecoded = Boolean(message.escapedDecoded);
-    escapedBanner.hidden = !escapedDecoded;
-    cachedSourceLines = undefined;
-    render(message.html, message.toc);
+  if (message.type === 'mdPatch') {
+    applyPatch(message);
   } else if (message.type === 'scrollTo') {
     scrollToLine(message.line);
   } else if (message.type === 'viewState') {

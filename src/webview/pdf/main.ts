@@ -606,6 +606,8 @@ function highlightOutline(page: number) {
 }
 
 const THUMB_WIDTH = 120;
+/** Thumbnails added per task while a long document opens. */
+const THUMB_SLICE = 60;
 let thumbObserver: IntersectionObserver | undefined;
 
 function buildThumbnails(doc: pdfjs.PDFDocumentProxy) {
@@ -623,7 +625,7 @@ function buildThumbnails(doc: pdfjs.PDFDocumentProxy) {
     { root: thumbs, rootMargin: '300px 0px' },
   );
   let dragFromPage = 0;
-  for (let n = 1; n <= doc.numPages; n++) {
+  const addThumb = (n: number) => {
     const canvasBox = el('span', { class: 'pdf-thumb-page dv-page-invert' });
     const wrap = el('div', { class: 'pdf-thumb-wrap' });
     const link = el('button', { class: 'pdf-thumb', title: t('pageN', n) }, [
@@ -688,9 +690,24 @@ function buildThumbnails(doc: pdfjs.PDFDocumentProxy) {
     }
 
     thumbs.append(wrap);
-    thumbObserver.observe(link);
-  }
-  highlightThumb(viewer.currentPageNumber || 1);
+    thumbObserver!.observe(link);
+  };
+  // Hundreds of pages: add the thumbnails in slices between frames.
+  let next = 1;
+  const addSlice = () => {
+    if (doc !== currentDoc) {
+      return;
+    }
+    const end = Math.min(doc.numPages, next + THUMB_SLICE - 1);
+    for (; next <= end; next++) {
+      addThumb(next);
+    }
+    highlightThumb(viewer.currentPageNumber || 1);
+    if (next <= doc.numPages) {
+      setTimeout(addSlice, 0);
+    }
+  };
+  addSlice();
 }
 
 async function renderThumb(doc: pdfjs.PDFDocumentProxy, link: HTMLElement) {
@@ -797,12 +814,10 @@ async function load(bytes: Uint8Array, initialPage?: number) {
     currentDoc = doc;
     reported = false;
     status.hidden = true;
-    await buildOutline(doc);
-    if (myGen !== loadGeneration) {
-      return;
-    }
+    // Pages first; the outline and the thumbnails follow without holding up the first page.
     viewer.setDocument(doc);
     linkService.setDocument(doc, null);
+    void buildOutline(doc);
     buildThumbnails(doc);
     syncCommentsUi();
     void previous?.loadingTask.destroy();

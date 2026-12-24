@@ -26,7 +26,7 @@ import { classifyArchiveEntry, extractArchiveEntryBytes, inspectArchive, parseEp
 import { extractDocText } from '../src/host/doc/docExtractor';
 import { ExcelSession, type EditResult } from '../src/host/excel/excelSession';
 import { JsonlSession } from '../src/host/jsonl/jsonlSession';
-import { MarkdownRenderer } from '../src/host/markdown/renderer';
+import { MarkdownPreviewSession } from '../src/host/markdown/session';
 import { OfficeSession, type OfficeEditResult, type OfficeFormat } from '../src/host/office';
 
 const root = process.cwd();
@@ -145,14 +145,16 @@ function createSession(file: string): Session {
   const engine = kindFor(file)!.engine;
 
   if (engine === 'markdown') {
-    const renderer = new MarkdownRenderer();
+    const preview = new MarkdownPreviewSession();
     // Edits stay in memory: the sample file on disk is never changed by the harness.
     let source = readFileSync(full, 'utf8');
+    const render = () => [...preview.update(source, false)].flat();
     return {
       text: () => source,
       async handle(message) {
         if (message.type === 'ready') {
-          return [{ type: 'render', ...renderer.render(source), source }];
+          preview.reset();
+          return render();
         }
         if (message.type === 'editBlock') {
           const lines = source.split('\n');
@@ -162,7 +164,7 @@ function createSession(file: string): Session {
           }
           lines.splice(message.start, message.end - message.start, ...message.text.split('\n'));
           source = lines.join('\n');
-          return [{ type: 'render', ...renderer.render(source), source }];
+          return render();
         }
         return [];
       },
@@ -366,7 +368,8 @@ function createSession(file: string): Session {
         switch (message.type) {
           case 'ready':
             session = await OfficeSession.open(format, bytes(), name);
-            return [session.loadMessage()];
+            // The harness has no push channel: the annotations follow in the same reply.
+            return session.commentsPending ? [session.loadMessage(), await session.commentsMessage()] : [session.loadMessage()];
           case 'docMutate': {
             const result = await session?.apply(message.mutation);
             if (!result) {

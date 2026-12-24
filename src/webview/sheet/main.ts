@@ -2416,6 +2416,14 @@ onMessage((message) => {
         break;
       }
       const sizeChanged = model.rowCount !== message.rowCount || model.colCount !== message.colCount;
+      if (message.splice) {
+        const { start, remove, insert } = message.splice;
+        // Rows past the end of a sparse model are filled in so the splice lands where it should.
+        while (model.rows.length < start) {
+          model.rows.push([]);
+        }
+        model.rows.splice(start, remove, ...insert);
+      }
       for (const { r, cells } of message.rows) {
         model.rows[r] = cells;
       }

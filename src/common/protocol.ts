@@ -241,6 +241,20 @@ export interface TocEntry {
   line: number;
 }
 
+/** A piece of the Markdown preview that parses on its own. Fixed ones never shift lines. */
+export interface MdSegment {
+  html: string;
+  fixed: boolean;
+}
+
+/** Replaces `remove` segments at `start` with `insert`; later ones move by `shift` lines unless fixed. */
+export interface MdPatchOp {
+  start: number;
+  remove: number;
+  insert: MdSegment[];
+  shift: number;
+}
+
 // ---------------------------------------------------------------- appearance
 
 export type ThemeId = 'editor' | 'github' | 'paper' | 'academic';
@@ -554,11 +568,36 @@ export type HostMessage =
   | { type: 'annotationsLoaded'; format: AnnotationExportFormat; content: string; classesText?: string }
   /** `source` is the full Markdown text, for editing a block in place. */
   | { type: 'render'; html: string; toc: TocEntry[]; source: string; escapedDecoded?: boolean }
+  /**
+   * Markdown preview update: `ops` apply in order. `reset` starts from an empty document;
+   * `final` marks the end of one render (non-final patches stream a long document).
+   */
+  | {
+      type: 'mdPatch';
+      reset?: boolean;
+      ops: MdPatchOp[];
+      final: boolean;
+      toc?: TocEntry[];
+      source?: string;
+      sourceEdit?: { from: number; to: number; text: string };
+      escapedDecoded?: boolean;
+    }
   | { type: 'scrollTo'; line: number }
   | { type: 'workbook'; info: WorkbookInfo; active: number }
   | { type: 'sheet'; index: number; model: SheetModel }
   | { type: 'cells'; index: number; cells: { r: number; c: number; cell: Cell }[] }
-  | { type: 'rows'; index: number; rowCount: number; colCount: number; rows: { r: number; cells: Cell[] }[] }
+  /**
+   * Row patch. `splice` (applied first) replaces `remove` rows at `start` with `insert`, for
+   * edits that add or delete rows; `rows` then overwrites single rows.
+   */
+  | {
+      type: 'rows';
+      index: number;
+      rowCount: number;
+      colCount: number;
+      rows: { r: number; cells: Cell[] }[];
+      splice?: { start: number; remove: number; insert: Cell[][] };
+    }
   | { type: 'appearance'; appearance: Appearance }
   | { type: 'toolbar'; toolbar: ToolbarConfig }
   /** Whether the document is also open in a text editor (drives the preview/split switch). */

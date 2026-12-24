@@ -5,6 +5,7 @@ import { DIAGRAM_FILES_GLOB } from '../diagram/provider';
 import { setPendingOfficePage } from '../office/provider';
 import { configureWebview, debounce, handleCommonMessage, parentUri, onWebviewMessage, t } from '../webviewHtml';
 import type { MarkdownRenderer } from './renderer';
+import type { MarkdownPreviewSession } from './session';
 
 function safeDecode(value: string): string {
   try {
@@ -22,9 +23,11 @@ export class MarkdownPreviewProvider implements vscode.CustomTextEditorProvider 
   constructor(private readonly context: vscode.ExtensionContext) {}
 
   private getRenderer(): Promise<MarkdownRenderer> {
-    this.rendererPromise ??= import('./renderer').then((m) => new m.MarkdownRenderer());
+    this.rendererPromise ??= import('./session').then((m) => new m.MarkdownRenderer());
     return this.rendererPromise;
   }
+
+  private sessionModule: Promise<typeof import('./session')> | undefined;
 
   resolveCustomTextEditor(document: vscode.TextDocument, panel: vscode.WebviewPanel): void {
     const post = (message: HostMessage) => void panel.webview.postMessage(message);
@@ -33,9 +36,15 @@ export class MarkdownPreviewProvider implements vscode.CustomTextEditorProvider 
 
     const baseName = document.uri.path.slice(document.uri.path.lastIndexOf('/') + 1);
     let lastRenderedSource = '';
+    let session: MarkdownPreviewSession | undefined;
+    let renderRev = 0;
+    let lastRenderMs = 0;
     const update = async (fromDisk = false) => {
-      const renderer = await this.getRenderer();
-      if (disposed) {
+      const rev = ++renderRev;
+      this.sessionModule ??= import('./session');
+      const { MarkdownPreviewSession } = await this.sessionModule;
+      session ??= new MarkdownPreviewSession();
+      if (disposed || rev !== renderRev) {
         return;
       }
       let source = document.getText();
@@ -52,14 +61,30 @@ export class MarkdownPreviewProvider implements vscode.CustomTextEditorProvider 
       lastRenderedSource = source;
       const decoded = decodeTextFileForRender(source);
       const renderSource = decoded.decoded ? decoded.text : source;
-      post({
-        type: 'render',
-        ...renderer.render(renderSource),
-        source: renderSource,
-        escapedDecoded: decoded.decoded || undefined,
-      });
+      // Long renders run in slices so the extension host stays responsive; a newer edit
+      // abandons the render in progress (what was already posted stays consistent).
+      let busy = 0;
+      const steps = session.update(renderSource, decoded.decoded);
+      for (;;) {
+        const t = Date.now();
+        const step = steps.next();
+        busy += Date.now() - t;
+        for (const message of step.value ?? []) {
+          post(message);
+        }
+        if (step.done) {
+          break;
+        }
+        await new Promise<void>((resolve) => setImmediate(resolve));
+        if (disposed || rev !== renderRev) {
+          void steps.return();
+          return;
+        }
+      }
+      lastRenderMs = busy;
     };
-    const scheduleUpdate = debounce(() => void update(false), 60);
+    // Re-render soon after typing stops; slower documents wait a little longer between renders.
+    const scheduleUpdate = debounce(() => void update(false), 25, () => Math.min(150, 25 + lastRenderMs * 2));
     const scheduleDiskUpdate = debounce(() => void update(true), 120);
     const watcher = vscode.workspace.createFileSystemWatcher(
       new vscode.RelativePattern(parentUri(document.uri), baseName),
@@ -108,6 +133,9 @@ export class MarkdownPreviewProvider implements vscode.CustomTextEditorProvider 
         handleCommonMessage(panel.webview, document.uri, 'markdown', message);
         switch (message.type) {
           case 'ready':
+            // A new or reloaded webview shows nothing yet.
+            session?.reset();
+            lastRenderedSource = '';
             void update();
             break;
           case 'openLink':

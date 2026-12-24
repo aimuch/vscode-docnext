@@ -22,7 +22,8 @@ const common = {
 
 // Heavy format parsers live in standalone CJS chunks loaded on demand, keeping dist/extension.js tiny.
 const lazyHostMap = new Map([
-  [join(root, 'src/host/markdown/renderer.ts'), './host/markdown-renderer.cjs'],
+  // The session module also exports the full renderer: one chunk holds markdown-it.
+  [join(root, 'src/host/markdown/session.ts'), './host/markdown-renderer.cjs'],
   [join(root, 'src/host/spreadsheet.ts'), './host/spreadsheet.cjs'],
   [join(root, 'src/host/office.ts'), './host/office.cjs'],
   [join(root, 'src/host/doc/docExtractor.ts'), './host/doc-extractor.cjs'],
@@ -89,6 +90,16 @@ const webview = {
   },
 };
 
+/** Web Workers: one self-contained classic script each (loaded through a blob URL). */
+const workers = {
+  ...common,
+  entryPoints: { graphviz: join(root, 'src/webview/shared/diagrams/graphvizWorker.ts') },
+  outdir: join(root, 'dist/webview/workers'),
+  platform: 'browser',
+  format: 'iife',
+  target: 'es2022',
+};
+
 const devServer = {
   ...common,
   entryPoints: [join(root, 'dev/server.ts')],
@@ -132,7 +143,7 @@ async function main() {
   if (!watch) {
     rmSync(join(root, 'dist'), { recursive: true, force: true });
   }
-  const configs = [extension, ...hostChunks, webview, ...(dev ? [devServer, smoke] : [])];
+  const configs = [extension, ...hostChunks, webview, workers, ...(dev ? [devServer, smoke] : [])];
   if (watch) {
     const contexts = await Promise.all(configs.map((c) => esbuild.context(c)));
     copyPdfAssets();

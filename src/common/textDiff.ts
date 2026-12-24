@@ -133,3 +133,32 @@ export function diffLineArrays(before: readonly string[], after: readonly string
     return { kind: 'add', text: item.value, newIndex: newIdx++ };
   });
 }
+
+// ------------------------------------------------------------ common prefix / suffix
+
+const CHUNK = 2048;
+
+/** Length of the common prefix; compares in native chunks before narrowing down. */
+export function commonPrefix(a: string, b: string): number {
+  const max = Math.min(a.length, b.length);
+  let p = 0;
+  while (p + CHUNK <= max && a.slice(p, p + CHUNK) === b.slice(p, p + CHUNK)) {
+    p += CHUNK;
+  }
+  while (p < max && a.charCodeAt(p) === b.charCodeAt(p)) {
+    p++;
+  }
+  return p;
+}
+
+/** Length of the common suffix, at most `limit` (pass the room left after the prefix). */
+export function commonSuffix(a: string, b: string, limit: number): number {
+  let s = 0;
+  while (s + CHUNK <= limit && a.slice(a.length - s - CHUNK, a.length - s) === b.slice(b.length - s - CHUNK, b.length - s)) {
+    s += CHUNK;
+  }
+  while (s < limit && a.charCodeAt(a.length - 1 - s) === b.charCodeAt(b.length - 1 - s)) {
+    s++;
+  }
+  return s;
+}

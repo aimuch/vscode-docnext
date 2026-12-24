@@ -633,12 +633,13 @@ export function toSafeUint8Array(raw: unknown): Uint8Array {
   return new Uint8Array(0);
 }
 
-export function debounce<A extends unknown[]>(fn: (...args: A) => void, ms: number): (...args: A) => void {
+/** `delay`, when given, picks the wait each time (`ms` is then only its fallback). */
+export function debounce<A extends unknown[]>(fn: (...args: A) => void, ms: number, delay?: () => number): (...args: A) => void {
   let timer: ReturnType<typeof setTimeout> | undefined;
   return (...args: A) => {
     if (timer) {
       clearTimeout(timer);
     }
-    timer = setTimeout(() => fn(...args), ms);
+    timer = setTimeout(() => fn(...args), delay?.() ?? ms);
   };
 }

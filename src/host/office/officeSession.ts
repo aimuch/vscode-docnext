@@ -85,6 +85,11 @@ export class OfficeSession {
   private history: OfficeStep[] = [];
   private cursor = 0;
   private savedCursor = 0;
+  /**
+   * A PDF opens before its annotations are read: pdf-lib parses the whole file, which took most
+   * of the time to first page on long documents. Edits wait for it.
+   */
+  private inspecting: Promise<void> | undefined;
 
   private constructor(
     readonly format: OfficeFormat,
@@ -100,7 +105,25 @@ export class OfficeSession {
   async load(bytes: Uint8Array): Promise<void> {
     const clean = plainU8(bytes);
     this.initialBytes = clean;
-    this.current = await inspectByFormat(this.format, clean);
+    if (this.format === 'pdf') {
+      const snapshot: DocSnapshot = { bytes: clean, comments: [] };
+      this.current = snapshot;
+      const inspecting: Promise<void> = inspectPdf(clean)
+        .then(
+          (comments) => {
+            snapshot.comments = comments;
+          },
+          () => undefined, // unreadable for pdf-lib: shown without annotations, as pdf.js can
+        )
+        .finally(() => {
+          if (this.inspecting === inspecting) {
+            this.inspecting = undefined;
+          }
+        });
+      this.inspecting = inspecting;
+    } else {
+      this.current = await inspectByFormat(this.format, clean);
+    }
     this.history = [];
     this.cursor = 0;
     this.savedCursor = 0;
@@ -108,6 +131,17 @@ export class OfficeSession {
 
   get dirty(): boolean {
     return this.cursor !== this.savedCursor;
+  }
+
+  /** True while a just-opened PDF's annotations are still being read. */
+  get commentsPending(): boolean {
+    return this.inspecting !== undefined;
+  }
+
+  /** The annotations of a just-opened PDF, once read. */
+  async commentsMessage(): Promise<HostMessage> {
+    await this.inspecting;
+    return { type: 'comments', comments: this.current.comments };
   }
 
   get comments(): DocComment[] {
@@ -166,6 +200,7 @@ export class OfficeSession {
   }
 
   async apply(mutation: DocMutation): Promise<OfficeEditResult | undefined> {
+    await this.inspecting;
     if (mutation.kind === 'editDocxParagraph') {
       if (this.format !== 'docx') {
         return undefined;
@@ -303,6 +338,7 @@ export class OfficeSession {
   }
 
   async restore(raw: string): Promise<void> {
+    await this.inspecting;
     let items: unknown;
     try {
       items = JSON.parse(raw);
