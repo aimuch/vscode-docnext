@@ -464,7 +464,7 @@ describe('appearance', () => {
     // Reset back to default toolbar layout (Markdown default includes 'theme').
     drawer.querySelector<HTMLButtonElement>('.dv-tb-reset')!.click();
     expect(slotOrder('right')).toEqual([]);
-    expect(slotOrder('left')).toEqual(['nav', 'zoom', 'theme']);
+    expect(slotOrder('left')).toEqual(['nav', 'zoom', 'width', 'theme']);
 
     tb.closeDrawer();
     tb.node.remove();

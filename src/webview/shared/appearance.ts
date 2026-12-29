@@ -245,6 +245,7 @@ export function mdWidthToggle(): HTMLButtonElement {
     const fluid = current.mdWidth === 'fluid';
     b.setAttribute('aria-pressed', String(fluid));
     b.classList.toggle('dv-active', fluid);
+    b.title = t(fluid ? 'mdWidthToFixed' : 'mdWidthToFluid');
   };
   updaters.add(sync);
   sync();

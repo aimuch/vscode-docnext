@@ -635,6 +635,7 @@
               "doc:present",
               "pager",
               "zoom",
+              "width",
               "transform",
               "bbox",
               "cellBar",

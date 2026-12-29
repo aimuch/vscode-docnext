@@ -455,6 +455,7 @@ export const DEFAULT_TOOLBAR: ToolbarConfig = {
     'doc:present',
     'pager',
     'zoom',
+    'width',
     'transform',
     'bbox',
     'cellBar',
