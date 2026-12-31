@@ -5,6 +5,7 @@ import '../shared/overlays.css';
 import './diagram.css';
 import { DIAGRAM_LABELS, type DiagramKind } from '../../common/diagrams';
 import { app, el, errorText, isDark, onMessage, onThemeChange, post, showStatus, t } from '../shared/api';
+import { getAppearance, onAppearanceChange } from '../shared/appearance';
 import { diagramElement, renderDiagram, type RenderedDiagram } from '../shared/diagrams';
 import { savePng, saveSvg, standaloneSvg } from '../shared/diagrams/export';
 import { exportBackground, handleDiagramKey, pageSelect } from '../shared/diagrams/lightbox';
@@ -170,6 +171,14 @@ let lastDark = isDark();
 onThemeChange(() => {
   if (source && isDark() !== lastDark) {
     lastDark = isDark();
+    void render(true);
+  }
+});
+
+let lastEdges = getAppearance().diagramEdges;
+onAppearanceChange((a) => {
+  if (source && kind === 'mermaid' && a.diagramEdges !== lastEdges) {
+    lastEdges = a.diagramEdges;
     void render(true);
   }
 });

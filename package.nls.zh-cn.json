@@ -20,6 +20,7 @@
   "config.markdown.scrollSync": "在 Markdown 编辑器与预览之间同步滚动。",
   "config.markdown.fontSize": "Markdown 与 EPUB 阅读视图的正文字号（px）。",
   "config.markdown.lineHeight": "Markdown 与 EPUB 阅读视图的行高倍数。",
+  "config.diagrams.mermaidEdges": "预览中 Mermaid 流程图连线的样式。图中自己写的配置（curve 或 layout）优先。",
   "config.markdown.contentWidth": "Markdown 预览正文宽度：居中固定阅读宽度或自适应铺满窗口宽度。",
   "config.markdown.splitPosition": "分栏预览时源码编辑器与预览窗口的左右位置。",
   "config.csv.delimiter": "CSV 文件使用的分隔符。\"auto\" 表示根据文件内容自动识别。",

@@ -3,6 +3,7 @@
 import { DIAGRAM_LABELS, diagramKindForFile, isDrawioImage, pageFromFragment, type DiagramKind } from '../../common/diagrams';
 import { drawioFromImage } from '../../common/drawioEmbed';
 import { el, errorText, isDark, t } from '../shared/api';
+import { getAppearance } from '../shared/appearance';
 import { diagramElement, renderDiagram } from '../shared/diagrams';
 import { openDiagramLightbox, type DiagramView } from '../shared/diagrams/lightbox';
 import { icons } from '../shared/icons';
@@ -111,7 +112,13 @@ async function draw(node: HTMLElement, dark: boolean): Promise<void> {
     svg.setAttribute('role', 'img');
     svg.setAttribute('aria-label', node.dataset.alt);
   }
+  const firstDraw = !views.has(node);
   node.replaceChildren(svg);
+  // A diagram wider than the page scrolls sideways; start from its middle, where the main
+  // flow of a top-down chart usually is, not its left edge.
+  if (firstDraw && node.scrollWidth > node.clientWidth + 1) {
+    node.scrollLeft = (node.scrollWidth - node.clientWidth) / 2;
+  }
   node.classList.remove('md-diagram-error', 'md-diagram-loading');
   node.classList.toggle('md-diagram-sheet', Boolean(rendered.background));
   node.classList.toggle('md-diagram-multi', rendered.pages.length > 1);
@@ -121,16 +128,23 @@ async function draw(node: HTMLElement, dark: boolean): Promise<void> {
 
 /** Draws every diagram that is new, changed, or drawn for the other colour scheme. */
 export async function renderDiagrams(article: HTMLElement, onLayout: () => void): Promise<void> {
-  const scheme = isDark() ? 'dark' : 'light';
+  const dark = isDark();
+  // Mermaid takes its colours from the preview theme and its line style from the settings,
+  // so it is redrawn when either changes too.
+  const pageTheme = `${dark ? 'dark' : 'light'}|${document.body.dataset.theme ?? ''}|${getAppearance().diagramEdges ?? 'curved'}`;
+  const schemeOf = (n: HTMLElement) => (n.dataset.kind === 'mermaid' ? pageTheme : dark ? 'dark' : 'light');
   const signature = (n: HTMLElement) => `${n.dataset.kind}|${n.dataset.src ?? ''}|${n.dataset.file ?? ''}`;
-  const pending = [...article.querySelectorAll<HTMLElement>('.md-diagram')].filter((n) => n.dataset.rendered !== scheme);
+  const pending = [...article.querySelectorAll<HTMLElement>('.md-diagram')].filter(
+    (n) => n.dataset.rendered !== schemeOf(n),
+  );
   for (const node of pending) {
+    const scheme = schemeOf(node);
     if (!node.isConnected || node.dataset.rendered === scheme) {
       continue;
     }
     const before = signature(node);
     try {
-      await draw(node, scheme === 'dark');
+      await draw(node, dark);
     } catch (err) {
       views.delete(node);
       node.classList.remove('md-diagram-loading', 'md-diagram-sheet', 'md-diagram-multi');

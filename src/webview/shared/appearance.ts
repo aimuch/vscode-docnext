@@ -440,6 +440,29 @@ export function buildAppearanceDrawerSections(): HTMLElement[] {
   ]);
   mdWidthRow.dataset.settingSlot = 'width';
 
+  const edgesRow =
+    config.kind === 'markdown' || config.kind === 'diagram'
+      ? el('div', { class: 'dv-st-row' }, [
+          el('span', { class: 'dv-st-label', text: t('diagramEdges') }),
+          group(
+            t('diagramEdges'),
+            (
+              [
+                ['curved', 'diagramEdgesCurved'],
+                ['straight', 'diagramEdgesStraight'],
+                ['orthogonal', 'diagramEdgesOrthogonal'],
+              ] as const
+            ).map(([style, label]) =>
+              segButton(
+                t(label),
+                () => (current.diagramEdges ?? 'curved') === style,
+                () => updateAppearance({ diagramEdges: style }),
+              ),
+            ),
+          ),
+        ])
+      : undefined;
+
   const splitRow = el('div', { class: 'dv-st-row' }, [
     el('span', { class: 'dv-st-label', text: t('splitPosition') }),
     group(t('splitPosition'), [
@@ -577,6 +600,7 @@ export function buildAppearanceDrawerSections(): HTMLElement[] {
     themeGrid,
     mdWidthRow,
     ...mdTypographyRows,
+    ...(edgesRow ? [edgesRow] : []),
     splitRow,
     ...(sidebarPosRow ? [sidebarPosRow] : []),
     ...(loupeRow ? [loupeRow] : []),

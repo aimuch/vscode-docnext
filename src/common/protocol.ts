@@ -264,6 +264,8 @@ export type MarkdownWidth = 'fixed' | 'fluid';
 export type SplitPosition = 'sourceLeft' | 'previewLeft';
 export type LoupePosition = 'follow' | 'fixed';
 export type SidebarPosition = 'left' | 'right';
+/** Mermaid flowchart edges: smooth curves, straight segments, or right-angled routing. */
+export type DiagramEdgeStyle = 'curved' | 'straight' | 'orthogonal';
 
 /** User preferences shared by every DocNext editor (stored in VS Code settings). */
 export interface Appearance {
@@ -290,6 +292,8 @@ export interface Appearance {
   mdFontSize?: number;
   /** Markdown & EPUB body line height (1.4–2.0). */
   mdLineHeight?: number;
+  /** Line style of Mermaid flowchart edges; a diagram's own config still wins. */
+  diagramEdges?: DiagramEdgeStyle;
 }
 
 export const DEFAULT_APPEARANCE: Appearance = {
@@ -306,6 +310,7 @@ export const DEFAULT_APPEARANCE: Appearance = {
   sidebarPosition: 'left',
   mdFontSize: 15,
   mdLineHeight: 1.65,
+  diagramEdges: 'curved',
 };
 
 // ---------------------------------------------------------------- AI assistant models

@@ -9,6 +9,7 @@ import {
   type MarkdownWidth,
   type SchemeSetting,
   type SidebarPosition,
+  type DiagramEdgeStyle,
   type SplitPosition,
   type ThemeId,
   type ToolbarConfig,
@@ -31,6 +32,7 @@ const MD_WIDTHS: readonly MarkdownWidth[] = ['fixed', 'fluid'];
 const SPLIT_POSITIONS: readonly SplitPosition[] = ['sourceLeft', 'previewLeft'];
 const LOUPE_POSITIONS: readonly LoupePosition[] = ['follow', 'fixed'];
 const SIDEBAR_POSITIONS: readonly SidebarPosition[] = ['left', 'right'];
+const EDGE_STYLES: readonly DiagramEdgeStyle[] = ['curved', 'straight', 'orthogonal'];
 
 /** Setting key for each Appearance field, relative to the "docnext" section. */
 const SETTING_KEYS: Record<keyof Appearance, string> = {
@@ -47,6 +49,7 @@ const SETTING_KEYS: Record<keyof Appearance, string> = {
   sidebarPosition: 'sidebarPosition',
   mdFontSize: 'markdown.fontSize',
   mdLineHeight: 'markdown.lineHeight',
+  diagramEdges: 'diagrams.mermaidEdges',
 };
 
 export function readAppearance(): Appearance {
@@ -73,6 +76,7 @@ export function readAppearance(): Appearance {
     sidebarPosition: pick(SETTING_KEYS.sidebarPosition, SIDEBAR_POSITIONS),
     mdFontSize: clampNum(SETTING_KEYS.mdFontSize, 15, 12, 24),
     mdLineHeight: clampNum(SETTING_KEYS.mdLineHeight, 1.65, 1.2, 2.2),
+    diagramEdges: pick(SETTING_KEYS.diagramEdges, EDGE_STYLES),
   };
 }
 
@@ -435,7 +439,8 @@ export function watchViews(): vscode.Disposable[] {
         !e.affectsConfiguration('docnext.markdown.lineHeight') &&
         !e.affectsConfiguration('docnext.showNotices') &&
         !e.affectsConfiguration('docnext.image.loupePosition') &&
-        !e.affectsConfiguration('docnext.sidebarPosition')
+        !e.affectsConfiguration('docnext.sidebarPosition') &&
+        !e.affectsConfiguration('docnext.diagrams.mermaidEdges')
       ) {
         return;
       }

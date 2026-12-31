@@ -818,6 +818,8 @@ function drawDiagrams(): Promise<void> {
 }
 
 onThemeChange(() => void drawDiagrams());
+// Switching the preview theme (GitHub, paper, ...) recolours Mermaid diagrams.
+onAppearanceChange(() => void drawDiagrams());
 
 // ---------------------------------------------------------------- scroll sync
 

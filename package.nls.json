@@ -20,6 +20,7 @@
   "config.markdown.scrollSync": "Synchronize scrolling between the Markdown editor and its preview.",
   "config.markdown.fontSize": "Base font size in pixels for Markdown and EPUB reading views.",
   "config.markdown.lineHeight": "Line height multiplier for Markdown and EPUB reading views.",
+  "config.diagrams.mermaidEdges": "Line style of Mermaid flowchart edges in previews. A diagram's own config (curve or layout) takes precedence.",
   "config.markdown.contentWidth": "Content width of the Markdown preview: centered fixed reading width or adaptive full-pane width.",
   "config.markdown.splitPosition": "Which side the source editor and preview appear on when opening side-by-side split view.",
   "config.csv.delimiter": "Delimiter used for CSV files. \"auto\" detects it from the file content.",

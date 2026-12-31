@@ -482,6 +482,21 @@
           "default": "fixed",
           "description": "%config.markdown.contentWidth%"
         },
+        "docnext.diagrams.mermaidEdges": {
+          "type": "string",
+          "enum": [
+            "curved",
+            "straight",
+            "orthogonal"
+          ],
+          "enumItemLabels": [
+            "Smooth curves",
+            "Straight lines",
+            "Right angles"
+          ],
+          "default": "curved",
+          "description": "%config.diagrams.mermaidEdges%"
+        },
         "docnext.markdown.splitPosition": {
           "type": "string",
           "enum": [
