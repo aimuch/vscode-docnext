@@ -2,7 +2,7 @@
   "name": "docnext",
   "displayName": "%displayName%",
   "description": "%description%",
-  "version": "0.10.0",
+  "version": "1.0.0",
   "publisher": "docnext",
   "private": true,
   "license": "MIT",
